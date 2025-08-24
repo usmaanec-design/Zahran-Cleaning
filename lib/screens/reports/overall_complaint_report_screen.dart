@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
-import '../../models/complaint.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/supervisor.dart';
 import '../../models/daily_complaint_entry.dart';
+import '../../models/complaint.dart';
 import '../../services/app_data_service.dart';
 
 class OverallComplaintReportScreen extends StatelessWidget {
@@ -14,6 +15,7 @@ class OverallComplaintReportScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final service = Provider.of<AppDataService>(context, listen: false);
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
     return StreamBuilder<List<Supervisor>>(
       stream: service.getSupervisorsStream(),
@@ -23,19 +25,29 @@ class OverallComplaintReportScreen extends StatelessWidget {
             body: Center(child: CircularProgressIndicator()),
           );
         }
+
         if (!snapshot.hasData || snapshot.data!.isEmpty) {
           return Scaffold(body: Center(child: Text(l10n.noSupervisorsFound)));
         }
 
-        final supervisors = snapshot.data!;
+        // Filter supervisors to only include current user
+        final supervisors = snapshot.data!
+            .where((supervisor) => supervisor.id == currentUserId)
+            .toList();
+
+        if (supervisors.isEmpty) {
+          return Scaffold(
+            appBar: AppBar(title: Text(l10n.complaintReports)),
+            body: Center(child: Text(l10n.noDataAvailable)),
+          );
+        }
 
         return DefaultTabController(
-          length: 2, // Amana and MWMSR tabs
+          length: 2,
           child: Scaffold(
             appBar: AppBar(
               title: Text(l10n.complaintReports),
               bottom: TabBar(
-                indicatorColor: Theme.of(context).primaryColor,
                 tabs: [
                   Tab(text: l10n.amanaComplaints),
                   Tab(text: l10n.mwmsrComplaints),
@@ -53,15 +65,13 @@ class OverallComplaintReportScreen extends StatelessWidget {
               children: [
                 _buildReportList(
                   context,
-                  supervisors,
-                  service,
+                  supervisors.first, // Only current supervisor
                   ComplaintType.Amana,
                   l10n,
                 ),
                 _buildReportList(
                   context,
-                  supervisors,
-                  service,
+                  supervisors.first, // Only current supervisor
                   ComplaintType.MWMSR,
                   l10n,
                 ),
@@ -75,95 +85,152 @@ class OverallComplaintReportScreen extends StatelessWidget {
 
   Widget _buildReportList(
     BuildContext context,
-    List<Supervisor> supervisors,
-    AppDataService service,
+    Supervisor supervisor,
     ComplaintType type,
     AppLocalizations l10n,
   ) {
-    // Tamam entries ko supervisor ke hisab se group karein
-    final entriesBySupervisor = <String, List<DailyComplaintEntry>>{};
-    for (var supervisor in supervisors) {
-      entriesBySupervisor[supervisor.id] = service.getEntriesForSupervisor(
-        supervisor.id,
-        type,
-      );
-    }
+    final service = Provider.of<AppDataService>(context, listen: false);
 
-    return ListView.builder(
-      itemCount: supervisors.length,
-      itemBuilder: (context, index) {
-        final supervisor = supervisors[index];
-        final entries = entriesBySupervisor[supervisor.id] ?? [];
-        final stats = service.getComplaintStatsFromEntries(
-          supervisor.id,
-          type,
-        ); // Kul ginti
+    return FutureBuilder<List<DailyComplaintEntry>>(
+      future: service.getEntriesForSupervisor(supervisor.id, type),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: ExpansionTile(
-            // Isse list ko khol aur band kar sakte hain
-            title: Text(
-              "${supervisor.name_en} (${supervisor.areaId})",
-              style: const TextStyle(fontWeight: FontWeight.bold),
+        final entries = snapshot.data!;
+        if (entries.isEmpty) {
+          return Center(
+            child: Text(
+              l10n.noEntriesFound,
+              style: const TextStyle(color: Colors.grey),
             ),
-            subtitle: Text("Pending: ${stats['pending']}"),
-            children: [
-              // Kul Summary
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+          );
+        }
+
+        final totalReceived = entries.fold(
+          0,
+          (sum, entry) => sum + entry.totalReceived,
+        );
+        final totalSolved = entries.fold(
+          0,
+          (sum, entry) => sum + entry.totalSolved,
+        );
+        final pending = totalReceived - totalSolved;
+
+        return Column(
+          children: [
+            Card(
+              margin: const EdgeInsets.all(16),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
                   children: [
-                    _buildStatColumn(
-                      l10n.totalReceived,
-                      stats['received'].toString(),
-                      Colors.blue,
+                    Text(
+                      "${supervisor.name_en} (${supervisor.areaId})",
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    _buildStatColumn(
-                      l10n.solved,
-                      stats['solved'].toString(),
-                      Colors.green,
-                    ),
-                    _buildStatColumn(
-                      l10n.pending,
-                      stats['pending'].toString(),
-                      Colors.orange,
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildStatColumn(
+                          l10n.totalReceived,
+                          '$totalReceived',
+                          Colors.blue,
+                        ),
+                        _buildStatColumn(
+                          l10n.solved,
+                          '$totalSolved',
+                          Colors.green,
+                        ),
+                        _buildStatColumn(
+                          l10n.pending,
+                          '$pending',
+                          Colors.orange,
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              const Divider(),
-              // Rozana ki tafseeli report
-              if (entries.isNotEmpty)
-                DataTable(
-                  columns: const [
-                    DataColumn(label: Text('Date')),
-                    DataColumn(label: Text('Received')),
-                    DataColumn(label: Text('Solved')),
-                  ],
-                  rows: entries.map((entry) {
-                    return DataRow(
-                      cells: [
-                        DataCell(
-                          Text(DateFormat('dd-MM-yy').format(entry.date)),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.vertical,
+                        child: DataTable(
+                          columnSpacing: 20,
+                          horizontalMargin: 12,
+                          columns: [
+                            DataColumn(
+                              label: Text(l10n.date),
+                              tooltip: l10n.date,
+                            ),
+                            DataColumn(
+                              label: Text(l10n.received),
+                              numeric: true,
+                              tooltip: l10n.received,
+                            ),
+                            DataColumn(
+                              label: Text(l10n.solved),
+                              numeric: true,
+                              tooltip: l10n.solved,
+                            ),
+                            DataColumn(
+                              label: Text(l10n.pending),
+                              numeric: true,
+                              tooltip: l10n.pending,
+                            ),
+                          ],
+                          rows: entries.map((entry) {
+                            final entryPending = entry.totalReceived - entry.totalSolved;
+                            return DataRow(
+                              cells: [
+                                DataCell(
+                                  Text(DateFormat('dd-MM-yy').format(entry.date)),
+                                ),
+                                DataCell(
+                                  Center(child: Text(entry.totalReceived.toString())),
+                                ),
+                                DataCell(
+                                  Center(child: Text(entry.totalSolved.toString())),
+                                ),
+                                DataCell(
+                                  Center(
+                                    child: Text(
+                                      entryPending.toString(),
+                                      style: TextStyle(
+                                        color: entryPending > 0
+                                            ? Colors.red
+                                            : Colors.green,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }).toList(),
                         ),
-                        DataCell(Text(entry.totalReceived.toString())),
-                        DataCell(Text(entry.totalSolved.toString())),
-                      ],
-                    );
-                  }).toList(),
-                )
-              else
-                const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text(
-                    "No entries found for this supervisor.",
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
-            ],
-          ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         );
       },
     );

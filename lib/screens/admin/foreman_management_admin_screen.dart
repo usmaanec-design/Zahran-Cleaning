@@ -53,16 +53,27 @@ class ForemanManagementAdminScreen extends StatelessWidget {
                       horizontal: 12,
                       vertical: 6,
                     ),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        child: Text(
-                          foreman.name.isNotEmpty ? foreman.name[0] : 'F',
-                        ),
-                      ),
-                      title: Text(
-                        foreman.name,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                   child: ListTile(
+  leading: CircleAvatar(
+    child: Text(
+      (AppLocalizations.of(context)?.localeName == 'ar'
+              ? foreman.name_ar
+              : foreman.name_en)
+          .isNotEmpty
+          ? (AppLocalizations.of(context)?.localeName == 'ar'
+              ? foreman.name_ar[0]
+              : foreman.name_en[0])
+          : 'F',
+    ),
+  ),
+  title: Text(
+    AppLocalizations.of(context)?.localeName == 'ar'
+        ? foreman.name_ar
+        : foreman.name_en,
+    style: const TextStyle(fontWeight: FontWeight.bold),
+  ),
+
+
                       subtitle: Text(
                         isArabic
                             ? "يتبع إلى: $supervisorName"

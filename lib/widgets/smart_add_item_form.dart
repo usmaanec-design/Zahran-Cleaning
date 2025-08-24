@@ -1,14 +1,18 @@
-// lib/widgets/smart_add_item_form.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/foreman.dart';
-import '../models/supervisor.dart';
+import '../models/item_assignment.dart';
 import '../services/app_data_service.dart';
 import '../services/inventory_provider.dart';
 import '../l10n/app_localizations.dart';
 
 class SmartAddItemForm extends StatefulWidget {
-  const SmartAddItemForm({super.key});
+  final ItemAssignment? existingAssignment;
+  
+  const SmartAddItemForm({
+    super.key,
+    this.existingAssignment,
+  });
 
   @override
   State<SmartAddItemForm> createState() => _SmartAddItemFormState();
@@ -19,31 +23,31 @@ class _SmartAddItemFormState extends State<SmartAddItemForm> {
   final _itemNameController = TextEditingController();
   final _quantityController = TextEditingController();
 
-  String? _selectedSupervisorId;
   String? _selectedForemanId;
-
-  List<Foreman> _allForemen = [];
-  List<Foreman> _filteredForemen = [];
-
-  bool _isForemenLoading = true; // <-- Foremen ke liye alag loading state
+  List<Foreman> _foremen = [];
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadInitialData();
+    _loadData();
+    
+    if (widget.existingAssignment != null) {
+      _itemNameController.text = widget.existingAssignment!.itemName;
+      _quantityController.text = widget.existingAssignment!.quantity.toString();
+      _selectedForemanId = widget.existingAssignment!.foremanId;
+    }
   }
 
-  // Data load karne ke liye alag function
-  Future<void> _loadInitialData() async {
+  Future<void> _loadData() async {
     final service = Provider.of<AppDataService>(context, listen: false);
-
-    // `.first` istemal karna kabhi kabhi masla karta hai, is liye hum `.listen` istemal karenge
-    service.getForemenStream().listen((foremenList) {
+    await service.loadCurrentSupervisor();
+    
+    service.getForemenStream().listen((foremen) {
       if (mounted) {
-        // Yakeeni banayein ke widget abhi bhi screen par hai
         setState(() {
-          _allForemen = foremenList;
-          _isForemenLoading = false;
+          _foremen = foremen;
+          _isLoading = false;
         });
       }
     });
@@ -58,115 +62,93 @@ class _SmartAddItemFormState extends State<SmartAddItemForm> {
 
   @override
   Widget build(BuildContext context) {
-    final appData = Provider.of<AppDataService>(context, listen: false);
     final bool isArabic = AppLocalizations.of(context)!.localeName == 'ar';
+    final service = Provider.of<AppDataService>(context);
+    final currentSupervisor = service.currentSupervisor;
 
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.all(
-          16.0,
-        ).copyWith(bottom: MediaQuery.of(context).viewInsets.bottom + 16),
+        padding: const EdgeInsets.all(16.0).copyWith(
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        ),
         child: Form(
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Supervisor Dropdown
-              StreamBuilder<List<Supervisor>>(
-                stream: appData.getSupervisorsStream(),
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final supervisors = snapshot.data!;
-
-                  // **MASLE KA HAL #1: Yakeeni banayein ke selected ID list mein mojood hai**
-                  if (_selectedSupervisorId != null &&
-                      !supervisors.any((s) => s.id == _selectedSupervisorId)) {
-                    _selectedSupervisorId = null;
-                  }
-
-                  return DropdownButtonFormField<String?>(
-                    value: _selectedSupervisorId,
-                    hint: Text(isArabic ? 'اختر المشرف' : 'Select Supervisor'),
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: isArabic ? 'المشرف' : 'Supervisor',
-                      border: const OutlineInputBorder(),
+              // Current Supervisor Info
+              if (currentSupervisor != null)
+                Card(
+                  color: Colors.blue[50],
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.person, color: Colors.blue),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isArabic ? 'المشرف الحالي' : 'Current Supervisor',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue[800],
+                              ),
+                            ),
+                            Text(
+                              isArabic 
+                                  ? currentSupervisor.name_ar 
+                                  : currentSupervisor.name_en,
+                              style: const TextStyle(fontSize: 16),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    items: supervisors.map((s) {
-                      return DropdownMenuItem<String?>(
-                        value: s.id,
-                        child: Text(isArabic ? s.name_ar : s.name_en),
-                      );
-                    }).toList(),
-                    onChanged: (String? newSupervisorId) {
-                      setState(() {
-                        _selectedSupervisorId = newSupervisorId;
-                        _selectedForemanId = null;
-                        if (newSupervisorId != null) {
-                          _filteredForemen = _allForemen
-                              .where((f) => f.supervisorId == newSupervisorId)
-                              .toList();
-                        } else {
-                          _filteredForemen = [];
-                        }
-                      });
-                    },
-                    validator: (value) => value == null
-                        ? (isArabic ? 'مطلوب' : 'Required')
-                        : null,
-                  );
-                },
-              ),
+                  ),
+                ),
               const SizedBox(height: 16),
 
               // Foreman Dropdown
-              if (_selectedSupervisorId != null)
-                _isForemenLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : DropdownButtonFormField<String?>(
-                        value: _selectedForemanId,
-                        hint: Text(
-                          isArabic ? 'اختر المراقب' : 'Select Foreman',
-                        ),
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: isArabic ? 'المراقب' : 'Foreman',
-                          border: const OutlineInputBorder(),
-                        ),
-                        // **MASLE KA HAL #2: Agar list khali ho to ek "disabled" item dikhayein**
-                        items: _filteredForemen.isEmpty
-                            ? [
-                                DropdownMenuItem(
-                                  value: null,
-                                  child: Text(
-                                    isArabic
-                                        ? 'لا يوجد مراقبين لهذا المشرف'
-                                        : 'No foremen for this supervisor',
-                                    style: const TextStyle(color: Colors.grey),
-                                  ),
-                                ),
-                              ]
-                            : _filteredForemen.map((foreman) {
-                                return DropdownMenuItem<String?>(
-                                  value: foreman.id,
-                                  child: Text(
-                                    foreman.name,
-                                  ), // Using existing name property
-                                );
-                              }).toList(),
-                        onChanged: (String? newForemanId) {
-                          setState(() {
-                            _selectedForemanId = newForemanId;
-                          });
-                        },
-                        validator: (value) => value == null
-                            ? (isArabic ? 'مطلوب' : 'Required')
-                            : null,
+              _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : DropdownButtonFormField<String>(
+                      value: _selectedForemanId,
+                      hint: Text(isArabic ? 'اختر المراقب' : 'Select Foreman'),
+                      decoration: InputDecoration(
+                        labelText: isArabic ? 'المراقب' : 'Foreman',
+                        border: const OutlineInputBorder(),
                       ),
+                      items: _foremen.isEmpty
+                          ? [
+                              DropdownMenuItem(
+                                value: null,
+                                child: Text(
+                                  isArabic 
+                                      ? 'لا يوجد مراقبين متاحين' 
+                                      : 'No foremen available',
+                                  style: const TextStyle(color: Colors.grey),
+                                ),
+                              )
+                            ]
+                          : _foremen.map((foreman) {
+                              return DropdownMenuItem<String>(
+                                value: foreman.id,
+                               child: Text(
+  AppLocalizations.of(context)?.localeName == 'ar'
+      ? foreman.name_ar
+      : foreman.name_en,
+),
 
+                              );
+                            }).toList(),
+                      validator: (value) => value == null
+                          ? (isArabic ? 'مطلوب' : 'Required')
+                          : null,
+                      onChanged: (value) => setState(() => _selectedForemanId = value),
+                    ),
               const SizedBox(height: 16),
 
               // Item Name Field
@@ -177,8 +159,8 @@ class _SmartAddItemFormState extends State<SmartAddItemForm> {
                   border: const OutlineInputBorder(),
                 ),
                 validator: (value) => (value == null || value.isEmpty)
-                    ? (isArabic
-                          ? 'يرجى إدخال اسم العنصر'
+                    ? (isArabic 
+                          ? 'يرجى إدخال اسم العنصر' 
                           : 'Please enter item name')
                     : null,
               ),
@@ -208,30 +190,67 @@ class _SmartAddItemFormState extends State<SmartAddItemForm> {
               ),
               const SizedBox(height: 24),
 
+              // Submit Button
               ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                onPressed: _submitForm,
+                child: Text(
+                  widget.existingAssignment != null
+                      ? (isArabic ? 'تحديث' : 'Update')
+                      : (isArabic ? 'حفظ' : 'Save'),
                 ),
-                onPressed: () {
-                  if (_formKey.currentState!.validate()) {
-                    Provider.of<InventoryProvider>(
-                      context,
-                      listen: false,
-                    ).assignNewItem(
-                      itemName: _itemNameController.text,
-                      quantity: int.parse(_quantityController.text),
-                      foremanId: _selectedForemanId!,
-                      supervisorId: _selectedSupervisorId!,
-                    );
-                    Navigator.pop(context);
-                  }
-                },
-                child: Text(isArabic ? 'تعيين العنصر' : 'Assign Item'),
               ),
+
+              // Delete Button (for existing assignments)
+              if (widget.existingAssignment != null) ...[
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                  ),
+                  onPressed: _deleteItem,
+                  child: Text(isArabic ? 'حذف' : 'Delete'),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
+  }
+
+  void _submitForm() {
+    if (_formKey.currentState!.validate() && 
+        _selectedForemanId != null &&
+        Provider.of<AppDataService>(context, listen: false).currentSupervisor != null) {
+      
+      final inventoryProvider = Provider.of<InventoryProvider>(context, listen: false);
+      final supervisorId = Provider.of<AppDataService>(context, listen: false)
+          .currentSupervisor!.id;
+
+      if (widget.existingAssignment != null) {
+        // Update existing
+        inventoryProvider.updateItemAssignment(
+          widget.existingAssignment!.id,
+          itemName: _itemNameController.text,
+          quantity: int.parse(_quantityController.text),
+          foremanId: _selectedForemanId!,
+        );
+      } else {
+        // Create new
+        inventoryProvider.assignNewItem(
+          itemName: _itemNameController.text,
+          quantity: int.parse(_quantityController.text),
+          foremanId: _selectedForemanId!,
+          supervisorId: supervisorId,
+        );
+      }
+      Navigator.pop(context);
+    }
+  }
+
+  void _deleteItem() {
+    Provider.of<InventoryProvider>(context, listen: false)
+        .deleteItemAssignment(widget.existingAssignment!.id);
+    Navigator.pop(context);
   }
 }

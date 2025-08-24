@@ -134,6 +134,8 @@
   "itemAssignedSuccess": "Item Assigned Successfully!",
   "errorSelectBoth": "Please select supervisor and foreman",
 
+  
+
   "quickStatsLabour": "Labour",
   "quickStatsVehicles": "Vehicles", 
   "quickStatsForemen": "Foremen",
@@ -148,6 +150,107 @@
   "recentAttendanceTitle": "Recent Attendance",
   "noAttendanceMarked": "No attendance marked.",
   "teamAndRoundsTitle": "Team & Rounds",
-  "foremenListTitle": "Foremen:",
-  "roundsListTitle": "Round Numbers:"
-} 
+  "foremenListTitle": "Foremen.",
+  "roundsListTitle": "Round Numbers:",
+
+  "confirm": "Confirm",
+  "confirmDelete": "Are you sure you want to delete this vehicle?",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "vehicleDeletedSuccess": "Vehicle deleted successfully.",
+  "vehicleDeleteFailed": "Failed to delete vehicle",
+
+  
+  "appTitle": "Zahran Cleaning",
+  "managementSystem": "Management System",
+  "createNewAccount": "Create New Account",
+  "login": "Login",
+  "signUp": "Sign Up",
+  "pleaseEnterIqamaAndPassword": "Please enter Iqama and Password",
+  "loginSuccessful": "Login Successful! Welcome,",
+  "loginSuccessfulBasicProfile": "Login Successful! (Basic Profile)",
+  "loginFailed": "Login Failed",
+  "invalidIqamaOrPassword": "Invalid Iqama or Password",
+  "userNotFound": "User not found. Please check your Iqama number.",
+  "incorrectPassword": "Incorrect password. Please try again.",
+  "invalidIqamaFormat": "Invalid Iqama number format.",
+  "accountDisabled": "Account has been disabled. Contact administrator.",
+  "tooManyAttempts": "Too many failed attempts. Please try again later.",
+  "notRegistered": "Not registered?",
+  "demoCredentials": "Demo Credentials:",
+  "adminCredentials": "Admin: iqama=admin, password=admin123",
+  "supervisorCredentials": "Supervisor: Use your assigned credentials",
+  "fullName": "Full Name",
+  "pleaseEnterYourName": "Please enter your name",
+  "email": "Email",
+  "pleaseEnterYourEmail": "Please enter your email",
+  "enterValidEmail": "Please enter a valid email",
+  "iqamaNumber": "Iqama Number",
+  "pleaseEnterIqamaNumber": "Please enter Iqama number",
+  "role": "Role",
+  "supervisor": "Supervisor",
+  "admin": "Admin",
+  "pleaseSelectRole": "Please select a role",
+  "password": "Password",
+  "pleaseEnterPassword": "Please enter password",
+  "passwordMinLength": "Password must be at least 6 characters",
+  "confirmPassword": "Confirm Password",
+  "pleaseConfirmPassword": "Please confirm your password",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "signupSuccessful": "Signup successful!",
+  "signupFailed": "Signup failed. Please try again.",
+  "emailAlreadyInUse": "Email is already in use.",
+  "passwordTooWeak": "Password should be at least 6 characters.",
+  "error": "Error",
+  "alreadyHaveAccount": "Already have an account?",
+  "errorLoadingVehicles": "Error loading vehicles",
+   "iqamaMustBeNumeric": "Iqama number must be numeric",
+    "selectArea": "Select Area",
+  "pleaseSelectArea": "Please select an area",
+  "@selectArea": {
+    "description": "Label for area selection dropdown"
+},
+  "@pleaseSelectArea": {
+    "description": "Error message when no area is selected"
+  },
+   "enterAreaName": "Enter area name",
+  "pleaseEnterArea": "Please enter an area name",
+  "@enterAreaName": {
+    "description": "Hint text for area name input field"
+  },
+  "@pleaseEnterArea": {
+    "description": "Validation message when area name is empty"
+  },
+ 
+"noDriversFound": "No drivers found",
+"errorLoadingDrivers": "Error loading drivers",
+"confirmDeleteDriver": "Are you sure you want to delete this driver?",
+"driverDeletedSuccess": "Driver deleted successfully",
+"driverDeleteFailed": "Failed to delete driver",
+ "errorLoadingData": "Error loading data",
+  "deleteFailed": "Delete failed",
+  "deleteSuccess": "Deleted successfully",
+  "markAttendanceAtCurrentLocation": "Mark your attendance at current location",
+  "attendanceMarkedSuccess": "Attendance marked successfully",
+  "mapOpenFailed": "Could not open the map",
+  "noAttendanceRecords": "No attendance records found",
+   "markAttendance": "Mark Attendance",
+    "pendingComplaints": "Pending Complaints",
+  "totalComplaints": "Total Complaints",
+  "pending": "Pending",
+  "noEntriesFound": "No entries found",
+  "noDataAvailable": "No data available",
+   "enterBothNames": "Please enter name in both English and Arabic",
+   "saveVehicle": "Save Vehicle",
+   "noSupervisorData": "No Supervisor Data",
+   "retry": "Retry",
+   "signOut": "Sign Out",
+  "confirmSignOut": "Are you sure you want to sign out?",
+  "cancel": "Cancel",
+  "signedOutSuccessfully": "Successfully signed out",
+  "signOutError": "Error signing out: {error}",
+  "rememberMe": "Remember Me"
+}
+
+
+

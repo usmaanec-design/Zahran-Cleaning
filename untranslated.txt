@@ -1,1 +1,11 @@
-{}
+{
+  "ar": [
+    "errorLoadingVehicles",
+    "iqamaMustBeNumeric",
+    "noDriversFound",
+    "errorLoadingDrivers",
+    "confirmDeleteDriver",
+    "driverDeletedSuccess",
+    "driverDeleteFailed"
+  ]
+}

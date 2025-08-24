@@ -19,7 +19,7 @@ class UserProvider extends ChangeNotifier {
   void setUser({
     required String userId,
     required String userRole,
-    required String userName,
+    required String userName, required String userNameAr,
   }) async {
     _userId = userId;
     _userRole = userRole;
@@ -76,4 +76,12 @@ class UserProvider extends ChangeNotifier {
     
     notifyListeners();
   }
+  // In your UserProvider class
+void clearUser() {
+  _userId = null;
+  _userRole = null;
+  _userName = null;
+  _isAuthenticated = false;
+  notifyListeners();
+}
 } 

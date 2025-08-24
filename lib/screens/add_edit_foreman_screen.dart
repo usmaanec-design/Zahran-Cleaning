@@ -1,10 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/foreman.dart';
-import '../models/supervisor.dart';
-import '../models/area_profile.dart';
 import '../services/app_data_service.dart';
+import '../auth_service.dart'; // Import the AuthService
 
 class AddEditForemanScreen extends StatefulWidget {
   final Foreman? foremanToEdit;
@@ -16,32 +16,31 @@ class AddEditForemanScreen extends StatefulWidget {
 
 class _AddEditForemanScreenState extends State<AddEditForemanScreen> {
   final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController,
-      _areaController,
+  late TextEditingController _nameEnController,
+      _nameArController,
       _phoneController,
       _roundNumberController,
       _totalAssignedLabourController;
-  String? _selectedSupervisorId;
-  Supervisor? _selectedSupervisor;
+  String? _currentSupervisorId; // Will store the logged-in supervisor's ID
 
   @override
   void initState() {
     super.initState();
     final f = widget.foremanToEdit;
-    _nameController = TextEditingController(text: f?.name ?? '');
-    _areaController = TextEditingController(text: ''); // Not in Foreman model
-    _phoneController = TextEditingController(text: ''); // Not in Foreman model
+
+    _nameEnController = TextEditingController(text: f?.name_en ?? '');
+    _nameArController = TextEditingController(text: f?.name_ar ?? '');
+    _phoneController = TextEditingController(text: f?.phone ?? '');
     _roundNumberController = TextEditingController(text: f?.roundNumber ?? '');
     _totalAssignedLabourController = TextEditingController(
       text: f?.totalAssignedLabour.toString() ?? '',
     );
-    _selectedSupervisorId = f?.supervisorId;
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _areaController.dispose();
+    _nameEnController.dispose();
+    _nameArController.dispose();
     _phoneController.dispose();
     _roundNumberController.dispose();
     _totalAssignedLabourController.dispose();
@@ -49,36 +48,51 @@ class _AddEditForemanScreenState extends State<AddEditForemanScreen> {
   }
 
   void _saveForm() {
-    // Only validate essential fields
-    if (_nameController.text.trim().isNotEmpty) {
-      final service = context.read<AppDataService>();
-      final foremanData = Foreman(
-        id: widget.foremanToEdit?.id ?? DateTime.now().toString(),
-        name: _nameController.text.trim(),
-        roundNumber: _roundNumberController.text.trim(),
-        supervisorId: _selectedSupervisorId ?? '', // Optional now
-        totalAssignedLabour:
-            int.tryParse(_totalAssignedLabourController.text) ?? 0,
-      );
-
-      if (widget.foremanToEdit == null) {
-        service.addForeman(foremanData);
-      } else {
-        service.updateForeman(foremanData);
-      }
-      Navigator.of(context).pop();
-    } else {
+    if (_nameEnController.text.trim().isEmpty || _nameArController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter foreman name')),
+        const SnackBar(content: Text('Please enter foreman name in both languages')),
       );
+      return;
     }
+
+    final service = context.read<AppDataService>();
+
+    // ✅ Always get the Firebase UID of the logged-in supervisor
+    final firebaseUid = FirebaseAuth.instance.currentUser?.uid;
+
+    if (firebaseUid == null || firebaseUid.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No supervisor logged in')),
+      );
+      return;
+    }
+
+    debugPrint('Saving foreman with Supervisor UID: $firebaseUid');
+
+    final foremanData = Foreman(
+      id: widget.foremanToEdit?.id ??
+          DateTime.now().millisecondsSinceEpoch.toString(),
+      name_en: _nameEnController.text.trim(),
+      name_ar: _nameArController.text.trim(),
+      phone: _phoneController.text.trim(),
+      roundNumber: _roundNumberController.text.trim(),
+      supervisorId: firebaseUid, // ✅ Always use Firebase UID
+      totalAssignedLabour:
+          int.tryParse(_totalAssignedLabourController.text) ?? 0,
+    );
+
+    if (widget.foremanToEdit == null) {
+      service.addForeman(foremanData);
+    } else {
+      service.updateForeman(foremanData);
+    }
+
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final service = Provider.of<AppDataService>(context, listen: false);
-    // Language check for display
     final bool isArabic = AppLocalizations.of(context)!.localeName == 'ar';
 
     return Scaffold(
@@ -99,97 +113,59 @@ class _AddEditForemanScreenState extends State<AddEditForemanScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(
+                isArabic ? 'سيتم تعيين المراقب لك تلقائياً' : 'Foreman will be automatically assigned to you',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+              const SizedBox(height: 16),
               TextFormField(
-                controller: _nameController,
-                decoration: InputDecoration(labelText: l10n.foremanName),
+                controller: _nameEnController,
+                decoration: InputDecoration(
+                  labelText: 'Foreman Name (English)',
+                  border: const OutlineInputBorder(),
+                ),
                 validator: (value) =>
                     value?.isEmpty == true ? 'Required' : null,
               ),
               const SizedBox(height: 16),
-              // Smart Area Selection - Auto-filled based on supervisor selection
               TextFormField(
-                controller: _areaController,
+                controller: _nameArController,
                 decoration: InputDecoration(
-                  labelText: l10n.area,
-                  hintText: 'Auto-filled when supervisor is selected',
-                  suffixIcon: Icon(Icons.location_on, color: Colors.blue[600]),
+                  labelText: 'اسم المراقب (عربي)',
+                  border: const OutlineInputBorder(),
                 ),
-                enabled: false, // Disabled to prevent manual editing
-                // No validator - optional field
+                validator: (value) =>
+                    value?.isEmpty == true ? 'مطلوب' : null,
+                textDirection: TextDirection.rtl,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _phoneController,
-                decoration: InputDecoration(labelText: 'Phone Number'),
+                decoration: InputDecoration(
+                  labelText: isArabic ? 'رقم الهاتف' : 'Phone Number',
+                  border: const OutlineInputBorder(),
+                ),
                 keyboardType: TextInputType.phone,
-                // No validator - optional field
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _roundNumberController,
-                decoration: InputDecoration(labelText: l10n.roundNumber),
-                // No validator - optional field
+                decoration: InputDecoration(
+                  labelText: l10n.roundNumber,
+                  border: const OutlineInputBorder(),
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _totalAssignedLabourController,
                 decoration: InputDecoration(
                   labelText: l10n.totalAssignedLabour,
+                  border: const OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.number,
-                // No validator - optional field
-              ),
-              const SizedBox(height: 20),
-              Text(
-                l10n.assignment,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              StreamBuilder<List<Supervisor>>(
-                stream: service.getSupervisorsStream(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const CircularProgressIndicator();
-                  }
-                  if (!snapshot.hasData) {
-                    return const Text('No supervisors available');
-                  }
-
-                  final supervisors = snapshot.data!;
-                  return DropdownButtonFormField<String>(
-                    value: _selectedSupervisorId,
-                    decoration: InputDecoration(
-                      labelText: l10n.assignSupervisor,
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: supervisors.map((supervisor) {
-                      return DropdownMenuItem(
-                        value: supervisor.id,
-                        child: Text(
-                          // Language-aware display
-                          isArabic ? supervisor.name_ar : supervisor.name_en,
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedSupervisorId = value;
-                        // Find selected supervisor and auto-fill area
-                        if (value != null) {
-                          _selectedSupervisor = supervisors.firstWhere(
-                            (s) => s.id == value,
-                          );
-                          // Get area name from areaId - we'll implement this later
-                          _areaController.text = _selectedSupervisor!.areaId;
-                        } else {
-                          _selectedSupervisor = null;
-                          _areaController.clear();
-                        }
-                      });
-                    },
-                    // No validator - optional field
-                  );
-                },
               ),
               const SizedBox(height: 30),
               SizedBox(
@@ -203,6 +179,7 @@ class _AddEditForemanScreenState extends State<AddEditForemanScreen> {
                     widget.foremanToEdit == null
                         ? (isArabic ? 'إضافة مراقب' : 'Add Foreman')
                         : (isArabic ? 'حفظ' : 'Save'),
+                    style: const TextStyle(fontSize: 16),
                   ),
                 ),
               ),

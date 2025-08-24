@@ -356,34 +356,6 @@ class SupervisorPersonalDashboard extends StatelessWidget {
                     ),
                   ],
                 );
-
-                return Row(
-                  children: [
-                    Expanded(
-                      child: _buildComplaintCard(
-                        context,
-                        title: isArabic ? 'أمانة' : 'Amana',
-                        received: amanaComplaints.length,
-                        solved: amanaComplaints
-                            .where((c) => c.status == ComplaintStatus.Solved)
-                            .length,
-                        color: Colors.red,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildComplaintCard(
-                        context,
-                        title: isArabic ? 'MWMSR' : 'MWMSR',
-                        received: mwmsrComplaints.length,
-                        solved: mwmsrComplaints
-                            .where((c) => c.status == ComplaintStatus.Solved)
-                            .length,
-                        color: Colors.blue,
-                      ),
-                    ),
-                  ],
-                );
               },
             ),
           ],
@@ -493,7 +465,12 @@ class SupervisorPersonalDashboard extends StatelessWidget {
           stream: appData.getForemenForArea(supervisor.areaId),
           itemBuilder: (foreman) => ListTile(
             leading: const Icon(Icons.person),
-            title: Text(foreman.name),
+           title: Text(
+  AppLocalizations.of(context)?.localeName == 'ar'
+      ? foreman.name_ar
+      : foreman.name_en,
+),
+
             subtitle: Text('Labour: ${foreman.totalAssignedLabour}'),
             trailing: Text(foreman.roundNumber),
           ),

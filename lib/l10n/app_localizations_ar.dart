@@ -40,10 +40,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم تتم إضافة أي سائقين بعد. انقر على \'+\' لإضافة واحد.';
 
   @override
-  String get supervisor => 'المشرف';
+  String get supervisor => 'مشرف';
 
   @override
-  String get admin => 'لوحة الإدارة';
+  String get admin => 'مسؤول';
 
   @override
   String get adminPanelLogin => 'تسجيل دخول لوحة التحكم';
@@ -59,7 +59,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get login => 'تسجيل الدخول';
 
   @override
-  String get incorrectPassword => 'كلمة المرور غير صحيحة. حاول مرة اخرى.';
+  String get incorrectPassword =>
+      'كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.';
 
   @override
   String get adminDashboard => 'لوحة التحكم للمسؤول';
@@ -276,7 +277,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get attendanceSheet => 'ورقة الحضور';
 
   @override
-  String get noAttendanceRecords => 'لم يتم العثور على سجلات حضور بعد.';
+  String get noAttendanceRecords => 'لا توجد سجلات حضور';
 
   @override
   String get date => 'التاريخ';
@@ -327,7 +328,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get solved => 'تم حلها';
 
   @override
-  String get pending => 'قيد الانتظار';
+  String get pending => 'معلق';
 
   @override
   String get markSolved => 'وضع علامة كمحلولة';
@@ -452,4 +453,233 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get roundsListTitle => 'أرقام الجولات:';
+
+  @override
+  String get confirm => 'تأكيد';
+
+  @override
+  String get confirmDelete => 'هل أنت متأكد أنك تريد حذف هذه المركبة؟';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get vehicleDeletedSuccess => 'تم حذف المركبة بنجاح.';
+
+  @override
+  String get vehicleDeleteFailed => 'فشل في حذف المركبة.';
+
+  @override
+  String get appTitle => 'شركة زهران للتنظيف';
+
+  @override
+  String get managementSystem => 'نظام الإدارة';
+
+  @override
+  String get createNewAccount => 'إنشاء حساب جديد';
+
+  @override
+  String get signUp => 'التسجيل';
+
+  @override
+  String get pleaseEnterIqamaAndPassword =>
+      'الرجاء إدخال رقم الإقامة وكلمة المرور';
+
+  @override
+  String get loginSuccessful => 'تم تسجيل الدخول بنجاح! مرحباً';
+
+  @override
+  String get loginSuccessfulBasicProfile =>
+      'تم تسجيل الدخول بنجاح! (ملف أساسي)';
+
+  @override
+  String get loginFailed => 'فشل تسجيل الدخول';
+
+  @override
+  String get invalidIqamaOrPassword => 'رقم الإقامة أو كلمة المرور غير صحيحة';
+
+  @override
+  String get userNotFound => 'المستخدم غير موجود. يرجى التحقق من رقم الإقامة.';
+
+  @override
+  String get invalidIqamaFormat => 'تنسيق رقم الإقامة غير صالح.';
+
+  @override
+  String get accountDisabled => 'تم تعطيل الحساب. يرجى الاتصال بالمسؤول.';
+
+  @override
+  String get tooManyAttempts =>
+      'الكثير من المحاولات الفاشلة. يرجى المحاولة مرة أخرى لاحقًا.';
+
+  @override
+  String get notRegistered => 'غير مسجل؟';
+
+  @override
+  String get demoCredentials => 'بيانات العرض التوضيحي:';
+
+  @override
+  String get adminCredentials =>
+      'المسؤول: رقم الإقامة=admin، كلمة المرور=admin123';
+
+  @override
+  String get supervisorCredentials =>
+      'المشرف: استخدم بيانات الاعتماد المخصصة لك';
+
+  @override
+  String get fullName => 'الاسم الكامل';
+
+  @override
+  String get pleaseEnterYourName => 'الرجاء إدخال اسمك';
+
+  @override
+  String get email => 'البريد الإلكتروني';
+
+  @override
+  String get pleaseEnterYourEmail => 'الرجاء إدخال بريدك الإلكتروني';
+
+  @override
+  String get enterValidEmail => 'الرجاء إدخال بريد إلكتروني صالح';
+
+  @override
+  String get pleaseEnterIqamaNumber => 'الرجاء إدخال رقم الإقامة';
+
+  @override
+  String get role => 'الدور';
+
+  @override
+  String get pleaseSelectRole => 'الرجاء اختيار دور';
+
+  @override
+  String get password => 'كلمة المرور';
+
+  @override
+  String get pleaseEnterPassword => 'الرجاء إدخال كلمة المرور';
+
+  @override
+  String get passwordMinLength =>
+      'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل';
+
+  @override
+  String get confirmPassword => 'تأكيد كلمة المرور';
+
+  @override
+  String get pleaseConfirmPassword => 'الرجاء تأكيد كلمة المرور';
+
+  @override
+  String get passwordsDoNotMatch => 'كلمات المرور غير متطابقة';
+
+  @override
+  String get signupSuccessful => 'تم التسجيل بنجاح!';
+
+  @override
+  String get signupFailed => 'فشل التسجيل. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get emailAlreadyInUse => 'البريد الإلكتروني مستخدم بالفعل.';
+
+  @override
+  String get passwordTooWeak => 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.';
+
+  @override
+  String get error => 'خطأ';
+
+  @override
+  String get alreadyHaveAccount => 'لديك حساب بالفعل؟';
+
+  @override
+  String get errorLoadingVehicles => 'Error loading vehicles';
+
+  @override
+  String get iqamaMustBeNumeric => 'Iqama number must be numeric';
+
+  @override
+  String get selectArea => 'اختر المنطقة';
+
+  @override
+  String get pleaseSelectArea => 'الرجاء اختيار منطقة';
+
+  @override
+  String get enterAreaName => 'أدخل اسم المنطقة';
+
+  @override
+  String get pleaseEnterArea => 'الرجاء إدخال اسم المنطقة';
+
+  @override
+  String get noDriversFound => 'No drivers found';
+
+  @override
+  String get errorLoadingDrivers => 'Error loading drivers';
+
+  @override
+  String get confirmDeleteDriver =>
+      'Are you sure you want to delete this driver?';
+
+  @override
+  String get driverDeletedSuccess => 'Driver deleted successfully';
+
+  @override
+  String get driverDeleteFailed => 'Failed to delete driver';
+
+  @override
+  String get errorLoadingData => 'خطأ في تحميل البيانات';
+
+  @override
+  String get deleteFailed => 'فشل الحذف';
+
+  @override
+  String get deleteSuccess => 'تم الحذف بنجاح';
+
+  @override
+  String get markAttendanceAtCurrentLocation => 'سجل حضورك في موقعك الحالي';
+
+  @override
+  String get attendanceMarkedSuccess => 'تم تسجيل الحضور بنجاح';
+
+  @override
+  String get mapOpenFailed => 'تعذر فتح الخريطة';
+
+  @override
+  String get markAttendance => 'تسجيل الحضور';
+
+  @override
+  String get pendingComplaints => 'الشكاوى المعلقة';
+
+  @override
+  String get totalComplaints => 'إجمالي الشكاوى';
+
+  @override
+  String get noEntriesFound => 'لا توجد مدخلات';
+
+  @override
+  String get noDataAvailable => 'لا توجد بيانات متاحة';
+
+  @override
+  String get enterBothNames =>
+      'الرجاء إدخال الاسم باللغتين الإنجليزية والعربية';
+
+  @override
+  String get saveVehicle => 'حفظ المركبة';
+
+  @override
+  String get noSupervisorData => 'لا توجد بيانات المشرف';
+
+  @override
+  String get retry => 'أعد المحاولة';
+
+  @override
+  String get signOut => 'تسجيل الخروج';
+
+  @override
+  String get confirmSignOut => 'هل أنت متأكد أنك تريد تسجيل الخروج؟';
+
+  @override
+  String get signedOutSuccessfully => 'تم تسجيل الخروج بنجاح';
+
+  @override
+  String signOutError(Object error) {
+    return 'خطأ في تسجيل الخروج: $error';
+  }
+
+  @override
+  String get rememberMe => 'تذكرنى';
 }

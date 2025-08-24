@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -28,15 +25,9 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -65,4 +56,35 @@ class DefaultFirebaseOptions {
     storageBucket: 'zahran-cleaning-6cfb5.firebasestorage.app',
     iosBundleId: 'com.example.zahrancleaning',
   );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyA8vZb4jn9vO9kmZlzJhIl5yITY8Grfhuw',
+    appId: '1:296313195534:web:ef939f5b7cbb5bb4e3405f',
+    messagingSenderId: '296313195534',
+    projectId: 'zahran-cleaning-6cfb5',
+    authDomain: 'zahran-cleaning-6cfb5.firebaseapp.com',
+    storageBucket: 'zahran-cleaning-6cfb5.firebasestorage.app',
+    measurementId: 'G-XSTTJ9320H',
+  );
+
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyD9sQWiG-9bWIorYTx1ZEEce66hZhRAWIU',
+    appId: '1:296313195534:ios:4688f5580a84d0f3e3405f',
+    messagingSenderId: '296313195534',
+    projectId: 'zahran-cleaning-6cfb5',
+    storageBucket: 'zahran-cleaning-6cfb5.firebasestorage.app',
+    iosClientId: '296313195534-uf9c767qa84unn8uad3814i2gg02alnf.apps.googleusercontent.com',
+    iosBundleId: 'com.example.zahrancleaning',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyA8vZb4jn9vO9kmZlzJhIl5yITY8Grfhuw',
+    appId: '1:296313195534:web:88e31bb1a8c4b8e6e3405f',
+    messagingSenderId: '296313195534',
+    projectId: 'zahran-cleaning-6cfb5',
+    authDomain: 'zahran-cleaning-6cfb5.firebaseapp.com',
+    storageBucket: 'zahran-cleaning-6cfb5.firebasestorage.app',
+    measurementId: 'G-79X94TN1B5',
+  );
+
 }

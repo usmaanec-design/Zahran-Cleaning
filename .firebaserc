@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "zahran-cleaning-6cfb5"
+  },
+  "targets": {
+    "zahran-cleaning-6cfb5": {
+      "hosting": {
+        "live": [
+          "zahran-cleaning-6cfb5-ecb44"
+        ]
+      }
+    }
+  }
+}

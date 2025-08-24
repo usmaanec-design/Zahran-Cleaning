@@ -6,6 +6,7 @@ class InventoryItem {
   int totalQuantity; // Total quantity in stock
   String? supervisorId;
   String? foremanId;
+  final String itemId;
 
   InventoryItem({
     required this.id,
@@ -14,6 +15,7 @@ class InventoryItem {
     required this.totalQuantity,
     this.supervisorId,
     this.foremanId,
+    required this.itemId,
   });
 
   // Get available quantity (total - assigned)
@@ -42,6 +44,7 @@ class InventoryItem {
       totalQuantity: json['totalQuantity'] as int? ?? 0,
       supervisorId: json['supervisorId'] as String?,
       foremanId: json['foremanId'] as String?,
+      itemId: '',
     );
   }
 }

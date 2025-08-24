@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart'; // Isay import karein
 import 'package:rxdart/rxdart.dart';
+import 'package:zahrancleaning/models/user.dart';
 
 // Models ko import karein
 import '../models/supervisor.dart';
@@ -18,7 +20,120 @@ import '../models/enriched_supervisor.dart';
 class AppDataService extends ChangeNotifier {
   // Firebase Firestore ka instance
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+    final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+     Supervisor? _currentSupervisor;
+  Supervisor? get currentSupervisor => _currentSupervisor;
+  // Add these getters to your AppDataService class
+Stream<List<Foreman>> get foremen => getForemenStream();
+Stream<List<Vehicle>> get vehicles => getVehiclesStream();
+
+ // Add this method to your AppDataService class
+Future<AppUser?> getUserProfile(String uid) async {
+  try {
+    final doc = await _db.collection('users').doc(uid).get();
+    if (doc.exists) {
+      // Combine document ID with the data
+      final data = doc.data()!..['id'] = doc.id;
+      return AppUser.fromJson(data, doc.id);
+      }
+    return null;
+  } catch (e) {
+    if (kDebugMode) {
+      print('Error getting user profile: $e');
+    }
+    return null;
+  }
+}
+ Future<void> loadCurrentSupervisor() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    try {
+      final doc = await _firestore.collection('supervisors').doc(user.uid).get();
+      if (doc.exists) {
+        _currentSupervisor = Supervisor.fromJson(doc.data()!, doc.id);
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Error loading supervisor: $e');
+    }
+  }
+  Stream<List<Foreman>> getForemenStream() {
+    if (_currentSupervisor == null) return Stream.value([]);
+    
+    return _firestore
+        .collection('foremen')
+        .where('supervisorId', isEqualTo: _currentSupervisor!.id)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => Foreman.fromJson(doc.data(), doc.id))
+            .toList());
+  }
+  
+   Future<String> getSupervisorName(String id) async {
+    final doc = await _firestore.collection('supervisors').doc(id).get();
+    return doc.exists ? doc.data()!['name_en'] ?? 'Unknown' : 'Unknown';
+  }
+   Future<String> getForemanName(String id) async {
+    final doc = await _firestore.collection('foremen').doc(id).get();
+    return doc.exists ? doc.data()!['name'] ?? 'Unknown' : 'Unknown';
+  }
+  
+  Future<String> getSupervisorNameLocalized(String id, {bool arabic = false}) async {
+    final doc = await _firestore.collection('supervisors').doc(id).get();
+    if (!doc.exists) return 'Unknown';
+    final data = doc.data() ?? {};
+    if (arabic) {
+      return (data['name_ar'] as String?)?.trim().isNotEmpty == true
+          ? data['name_ar']
+          : ((data['name_en'] as String?)?.trim().isNotEmpty == true ? data['name_en'] : 'Unknown');
+    } else {
+      return (data['name_en'] as String?)?.trim().isNotEmpty == true
+          ? data['name_en']
+          : ((data['name_ar'] as String?)?.trim().isNotEmpty == true ? data['name_ar'] : 'Unknown');
+    }
+  }
+  Future<String> getForemanNameLocalized(String id, {bool arabic = false}) async {
+  final doc = await _firestore.collection('foremen').doc(id).get();
+  if (!doc.exists) return 'Unknown';
+  final data = doc.data() ?? {};
+  // Support older field 'name' as fallback
+  final nameEn = (data['name_en'] as String?) ?? (data['name'] as String?);
+  final nameAr = (data['name_ar'] as String?);
+  if (arabic) {
+    return (nameAr?.trim().isNotEmpty == true)
+        ? nameAr!
+        : ((nameEn?.trim().isNotEmpty == true) ? nameEn! : 'Unknown');
+  } else {
+    return (nameEn?.trim().isNotEmpty == true)
+        ? nameEn!
+        : ((nameAr?.trim().isNotEmpty == true) ? nameAr! : 'Unknown');
+  }
+}
+
+Future<String> getDriverNameLocalized(String id, {bool arabic = false}) async {
+  final doc = await _firestore.collection('drivers').doc(id).get();
+  if (!doc.exists) return 'Unknown';
+  final data = doc.data() ?? {};
+  if (arabic) {
+    return (data['name_ar'] as String?)?.trim().isNotEmpty == true
+        ? data['name_ar']
+        : ((data['name_en'] as String?)?.trim().isNotEmpty == true ? data['name_en'] : 'Unknown');
+  } else {
+    return (data['name_en'] as String?)?.trim().isNotEmpty == true
+        ? data['name_en']
+        : ((data['name_ar'] as String?)?.trim().isNotEmpty == true ? data['name_ar'] : 'Unknown');
+  }
+}
+Stream<List<Foreman>> getForemenForSupervisor(String supervisorId) {
+  return _db.collection('foremen')
+    .where('supervisorId', isEqualTo: supervisorId)
+    .snapshots()
+    .map((snapshot) => snapshot.docs
+        .map((doc) => Foreman.fromJson(doc.data(), doc.id))
+        .toList());
+}
   // Generic function for all collection streams (DRY Principle)
   Stream<List<T>> _getCollectionStream<T>({
     required String collectionPath,
@@ -40,7 +155,16 @@ class AppDataService extends ChangeNotifier {
   }) async {
     await _db.collection(collectionPath).add(data);
   }
-
+// In your AppDataService class
+Future<List<Foreman>> getForemenOnce() async {
+  try {
+    final snapshot = await _firestore.collection('foremen').get();
+    return snapshot.docs.map((doc) => Foreman.fromFirestore(doc)).toList();
+  } catch (e) {
+    debugPrint('Error getting foremen: $e');
+    rethrow;
+  }
+}
   Future<void> _updateDocument<T>({
     required String collectionPath,
     required String documentId,
@@ -56,6 +180,29 @@ class AppDataService extends ChangeNotifier {
     await _db.collection(collectionPath).doc(documentId).delete();
   }
 
+// In your AppDataService class
+
+Future<List<Foreman>> getForemenList() async {
+  try {
+    final snapshot = await FirebaseFirestore.instance.collection('foremen').get();
+    return snapshot.docs.map((doc) {
+      final data = doc.data();
+      print('[DEBUG] Foreman Document ID: ${doc.id}');
+      print('[DEBUG] Foreman Data: $data');
+      return Foreman.fromJson(data, doc.id);
+    }).toList();
+  } catch (e) {
+    print('Error fetching foremen: $e');
+    rethrow;
+  }
+}
+
+ Stream<List<Foreman>> getforemenStreamadmin() {
+    return _getCollectionStream<Foreman>(
+      collectionPath: 'foremen',
+      fromJson: Foreman.fromJson,
+    );
+  }
   // --- Supervisor Functions ---
 
   // Data ko Firestore se real-time mein hasil karna
@@ -128,48 +275,55 @@ class AppDataService extends ChangeNotifier {
     Stream<List<Supervisor>> supervisorsStream = _db
         .collection('supervisors')
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => Supervisor.fromJson(doc.data(), doc.id))
-            .toList());
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => Supervisor.fromJson(doc.data(), doc.id))
+              .toList(),
+        );
 
     Stream<List<AreaProfile>> areasStream = _db
         .collection('areas')
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => AreaProfile.fromJson(doc.data(), doc.id))
-            .toList());
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => AreaProfile.fromJson(doc.data(), doc.id))
+              .toList(),
+        );
 
     // RxDart ka jadu: in dono streams ko jorein
-    return Rx.combineLatest2(
-      supervisorsStream,
-      areasStream,
-      (List<Supervisor> supervisors, List<AreaProfile> areas) {
-        // Areas ki list ko ek map mein convert karein taake dhoondna aasan ho
-        final areaMap = {for (var area in areas) area.id: area};
-        
-        // Default Area (agar kisi supervisor ka area na mile)
-        final unknownArea = AreaProfile(id: '', name_en: 'Unassigned', name_ar: 'غير معين');
+    return Rx.combineLatest2(supervisorsStream, areasStream, (
+      List<Supervisor> supervisors,
+      List<AreaProfile> areas,
+    ) {
+      // Areas ki list ko ek map mein convert karein taake dhoondna aasan ho
+      final areaMap = {for (var area in areas) area.id: area};
 
-        // Har supervisor ke saath uska area ka poora profile jorein
-        return supervisors.map((supervisor) {
-          return EnrichedSupervisor(
-            supervisor: supervisor,
-            area: areaMap[supervisor.areaId] ?? unknownArea,
-          );
-        }).toList();
-      },
-    );
+      // Default Area (agar kisi supervisor ka area na mile)
+      final unknownArea = AreaProfile(
+        id: '',
+        name_en: 'Unassigned',
+        name_ar: 'غير معين',
+      );
+
+      // Har supervisor ke saath uska area ka poora profile jorein
+      return supervisors.map((supervisor) {
+        return EnrichedSupervisor(
+          supervisor: supervisor,
+          area: areaMap[supervisor.areaId] ?? unknownArea,
+        );
+      }).toList();
+    });
   }
-
+//user//
+Future<DocumentSnapshot> getUserDocument(String uid) async {
+  return await _db.collection('users').doc(uid).get();
+}
   // --- Foreman Functions ---
 
   // Data ko Firestore se real-time mein hasil karna
-  Stream<List<Foreman>> getForemenStream() {
-    return _getCollectionStream<Foreman>(
-      collectionPath: 'foremen',
-      fromJson: Foreman.fromJson,
-    );
-  }
+
+
+
 
   // Naya foreman Firestore mein add karna
   Future<void> addForeman(Foreman foreman) async {
@@ -187,8 +341,17 @@ class AppDataService extends ChangeNotifier {
 
   // Foreman ko delete karna
   Future<void> deleteForeman(String foremanId) async {
-    await _deleteDocument(collectionPath: 'foremen', documentId: foremanId);
+    try {
+      await _deleteDocument(collectionPath: 'foremen', documentId: foremanId);
+      // Optional: Log or refresh stream if you manage it manually
+      print('Foreman with ID $foremanId deleted successfully.');
+    } catch (e) {
+      print('Error deleting foreman: $e');
+      rethrow; // Propagate the error to handle it in the UI (e.g., show snackbar)
+    }
   }
+
+
 
   // --- Vehicle Functions ---
 
@@ -228,8 +391,6 @@ class AppDataService extends ChangeNotifier {
       fromJson: Driver.fromJson,
     );
   }
-
-
 
   // Naya driver Firestore mein add karna
   Future<void> addDriver(Driver driver) async {
@@ -406,17 +567,7 @@ class AppDataService extends ChangeNotifier {
   }
 
   // Supervisor ke tamam Foremen hasil karna (DEPRECATED - use getForemenForArea instead)
-  Stream<List<Foreman>> getForemenForSupervisor(String supervisorId) {
-    return _db
-        .collection('foremen')
-        .where('supervisorId', isEqualTo: supervisorId)
-        .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map((doc) => Foreman.fromJson(doc.data(), doc.id))
-              .toList(),
-        );
-  }
+ 
 
   // Supervisor ke tamam Vehicles hasil karna
   Stream<List<Vehicle>> getVehiclesForSupervisor(String supervisorId) {
@@ -498,20 +649,26 @@ class AppDataService extends ChangeNotifier {
   }
 
   // Check if supervisor has marked attendance today
-  Future<bool> hasMarkedAttendanceToday(String supervisorId) async {
-    final today = DateTime.now();
-    final startOfDay = DateTime(today.year, today.month, today.day);
-    final endOfDay = startOfDay.add(const Duration(days: 1));
-
-    final query = await _db
+ Future<bool> hasMarkedAttendanceToday(String supervisorId) async {
+  final now = DateTime.now();
+  final startOfDay = DateTime(now.year, now.month, now.day);
+  final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
+  
+  try {
+    final query = FirebaseFirestore.instance
         .collection('attendance_logs')
         .where('supervisorId', isEqualTo: supervisorId)
         .where('timestamp', isGreaterThanOrEqualTo: startOfDay)
-        .where('timestamp', isLessThan: endOfDay)
-        .get();
+        .where('timestamp', isLessThanOrEqualTo: endOfDay)
+        .limit(1);
 
-    return query.docs.isNotEmpty;
+    final snapshot = await query.get();
+    return snapshot.docs.isNotEmpty;
+  } catch (e) {
+    print('Error checking attendance: $e');
+    return false;
   }
+}
 
   // Mark attendance for supervisor
   Future<void> markAttendance(
@@ -540,18 +697,34 @@ class AppDataService extends ChangeNotifier {
         .where('supervisorId', isEqualTo: supervisorId)
         .where('type', isEqualTo: type.name)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => DailyComplaintEntry.fromJson(doc.data(), doc.id))
-            .toList());
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => DailyComplaintEntry.fromJson(doc.data(), doc.id))
+              .toList(),
+        );
   }
 
   // Get complaint entries for a supervisor (LEGACY)
-  List<DailyComplaintEntry> getEntriesForSupervisor(
+  // List<DailyComplaintEntry> getEntriesForSupervisor(
+  //   String supervisorId,
+  //   ComplaintType type,
+  // ) {
+  //   // This will be implemented with StreamBuilder later
+  //   return [];
+  // }
+  Future<List<DailyComplaintEntry>> getEntriesForSupervisor(
     String supervisorId,
     ComplaintType type,
-  ) {
-    // This will be implemented with StreamBuilder later
-    return [];
+  ) async {
+    final query = await _db
+        .collection('daily_complaint_entries')
+        .where('supervisorId', isEqualTo: supervisorId)
+        .where('type', isEqualTo: type.name)
+        .get();
+
+    return query.docs
+        .map((doc) => DailyComplaintEntry.fromJson(doc.data(), doc.id))
+        .toList();
   }
 
   // Get or create daily complaint log (NEW)
@@ -573,10 +746,7 @@ class AppDataService extends ChangeNotifier {
   }
 
   // Get total pending complaints for supervisor (NEW)
-  int getTotalPendingForSupervisor(
-    String supervisorId,
-    ComplaintType type,
-  ) {
+  int getTotalPendingForSupervisor(String supervisorId, ComplaintType type) {
     // This will be implemented with StreamBuilder later
     return 0;
   }
@@ -588,7 +758,9 @@ class AppDataService extends ChangeNotifier {
     int solvedCount,
   ) {
     // This will be implemented with StreamBuilder later
-    print('Updating daily counts: $receivedCount received, $solvedCount solved');
+    print(
+      'Updating daily counts: $receivedCount received, $solvedCount solved',
+    );
   }
 
   // Get complaint stats from entries
@@ -630,4 +802,39 @@ class AppDataService extends ChangeNotifier {
         .snapshots()
         .map((snapshot) => snapshot.docs.isNotEmpty);
   }
+
+  Future<Map<String, int>> getComplaintStatsForSupervisor(
+    String supervisorId,
+    ComplaintType type,
+  ) async {
+    final query = await _db
+        .collection('daily_complaint_entries')
+        .where('supervisorId', isEqualTo: supervisorId)
+        .where('type', isEqualTo: type.name)
+        .get();
+
+    int totalReceived = 0;
+    int totalSolved = 0;
+
+    for (var doc in query.docs) {
+      final data = doc.data();
+      totalReceived += (data['totalReceived'] ?? 0) as int;
+      totalSolved += (data['totalSolved'] ?? 0) as int;
+    }
+
+    int pending = totalReceived - totalSolved;
+
+    return {
+      'received': totalReceived,
+      'solved': totalSolved,
+      'pending': pending,
+    };
+  }
+  Future<List<String>> getForemenBySupervisor(String supervisorId) async {
+    // Implement your logic to get foremen for this supervisor
+    // This is just a placeholder
+    return ['foreman1', 'foreman2', 'foreman3'];
+  }
+
+ 
 }

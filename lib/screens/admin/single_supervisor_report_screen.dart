@@ -1,10 +1,11 @@
-// lib/screens/admin/single_supervisor_report_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/supervisor.dart';
 import '../../services/app_data_service.dart';
 import '../../models/complaint.dart';
+import '../../models/foreman.dart';
+import '../../models/vehicle.dart';
 
 class SingleSupervisorReportScreen extends StatelessWidget {
   final Supervisor supervisor;
@@ -15,31 +16,12 @@ class SingleSupervisorReportScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final service = Provider.of<AppDataService>(context);
 
-    // Is supervisor se mutaliq tamam data calculate karein
-    final foremanCount = service.foremen
-        .where((f) => f.supervisorId == supervisor.id)
-        .length;
-    final vehicleCount = service.vehicles
-        .where((v) => v.assignedSupervisorId == supervisor.id)
-        .length;
-    final labourCount = service.foremen
-        .where((f) => f.supervisorId == supervisor.id)
-        .fold<int>(0, (sum, f) => sum + f.totalAssignedLabour);
-    final amanaStats = service.getComplaintStatsForSupervisor(
-      supervisor.id,
-      ComplaintType.Amana,
-    );
-    final mwmsrStats = service.getComplaintStatsForSupervisor(
-      supervisor.id,
-      ComplaintType.MWMSR,
-    );
-
     return Scaffold(
       appBar: AppBar(title: Text(supervisor.name_en)),
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
-          // Buniyadi Maloomat
+          // Basic Information Card
           Card(
             child: ListTile(
               title: Text(
@@ -55,43 +37,115 @@ class SingleSupervisorReportScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Resources ki Summary
-          Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: [
-              _buildStatChip(
-                "Foremen",
-                foremanCount.toString(),
-                Icons.groups,
-                Colors.green,
-              ),
-              _buildStatChip(
-                "Vehicles",
-                vehicleCount.toString(),
-                Icons.local_shipping,
-                Colors.orange,
-              ),
-              _buildStatChip(
-                "Labour",
-                labourCount.toString(),
-                Icons.engineering,
-                Colors.grey,
-              ),
-            ],
-          ),
-          const Divider(height: 32),
+          // Resources Summary Section
+          StreamBuilder<List<Foreman>>(
+            stream: service.getForemenForSupervisor(supervisor.id),
+            builder: (context, foremenSnapshot) {
+              if (foremenSnapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (foremenSnapshot.hasError) {
+                return Text('Error loading foremen: ${foremenSnapshot.error}');
+              }
 
-          // Complaints ki Report
+              return StreamBuilder<List<Vehicle>>(
+                stream: service.getVehiclesForSupervisor(supervisor.id),
+                builder: (context, vehiclesSnapshot) {
+                  if (vehiclesSnapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (vehiclesSnapshot.hasError) {
+                    return Text('Error loading vehicles: ${vehiclesSnapshot.error}');
+                  }
+
+                  final foremen = foremenSnapshot.data ?? [];
+                  final vehicles = vehiclesSnapshot.data ?? [];
+
+                  final foremanCount = foremen.length;
+                  final vehicleCount = vehicles.length;
+                  final labourCount = foremen.fold<int>(
+                    0, 
+                    (sum, f) => sum + (f.totalAssignedLabour ?? 0)
+                  );
+
+                  return Column(
+                    children: [
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 16,
+                        children: [
+                          _buildStatChip(
+                            "Foremen",
+                            foremanCount.toString(),
+                            Icons.groups,
+                            Colors.green,
+                          ),
+                          _buildStatChip(
+                            "Vehicles",
+                            vehicleCount.toString(),
+                            Icons.local_shipping,
+                            Colors.orange,
+                          ),
+                          _buildStatChip(
+                            "Labour",
+                            labourCount.toString(),
+                            Icons.engineering,
+                            Colors.grey,
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 32),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+
+          // Complaints Report Section
           Text(
             "Complaints Handled",
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
-          _buildComplaintCard(l10n.amanaComplaints, amanaStats, context),
-          _buildComplaintCard(l10n.mwmsrComplaints, mwmsrStats, context),
-
-          // Yahan aap Attendance aur Inventory ki summary bhi shamil kar sakte hain
+          FutureBuilder<Map<String, int>>(
+            future: service.getComplaintStatsForSupervisor(
+              supervisor.id,
+              ComplaintType.Amana,
+            ),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Text('Error loading complaints: ${snapshot.error}');
+              }
+              return _buildComplaintCard(
+                l10n.amanaComplaints,
+                snapshot.data ?? {'received': 0, 'solved': 0, 'pending': 0},
+                context,
+              );
+            },
+          ),
+          FutureBuilder<Map<String, int>>(
+            future: service.getComplaintStatsForSupervisor(
+              supervisor.id,
+              ComplaintType.MWMSR,
+            ),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Text('Error loading complaints: ${snapshot.error}');
+              }
+              return _buildComplaintCard(
+                l10n.mwmsrComplaints,
+                snapshot.data ?? {'received': 0, 'solved': 0, 'pending': 0},
+                context,
+              );
+            },
+          ),
         ],
       ),
     );
@@ -138,8 +192,14 @@ class SingleSupervisorReportScreen extends StatelessWidget {
                   l10n.totalReceived,
                   stats['received'].toString(),
                 ),
-                _buildComplaintStat(l10n.solved, stats['solved'].toString()),
-                _buildComplaintStat(l10n.pending, stats['pending'].toString()),
+                _buildComplaintStat(
+                  l10n.solved, 
+                  stats['solved'].toString()
+                ),
+                _buildComplaintStat(
+                  l10n.pending, 
+                  stats['pending'].toString()
+                ),
               ],
             ),
           ],

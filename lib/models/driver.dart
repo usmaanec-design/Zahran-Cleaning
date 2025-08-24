@@ -1,36 +1,42 @@
 class Driver {
   final String id;
-  String name;
+  String name_en;
+  String name_ar;
   String area;
   String iqamaNumber;
   int totalWorkDays;
+  final String? supervisorId;
 
   Driver({
     required this.id,
-    required this.name,
+    this.name_en = '',
+    this.name_ar = '',
     this.area = '',
     this.iqamaNumber = '',
     this.totalWorkDays = 0,
+    this.supervisorId,
   });
 
-  // 1. Data ko Firestore par bhejne ke liye yeh function shamil karein
   Map<String, dynamic> toJson() {
     return {
-      'name': name,
+      'name_en': name_en,
+      'name_ar': name_ar,
       'area': area,
       'iqamaNumber': iqamaNumber,
       'totalWorkDays': totalWorkDays,
+      'supervisorId': supervisorId,
     };
   }
 
-  // 2. Firestore se data hasil karne ke liye yeh factory constructor shamil karein
   factory Driver.fromJson(Map<String, dynamic> json, String docId) {
     return Driver(
       id: docId,
-      name: json['name'] as String? ?? '',
-      area: json['area'] as String? ?? '',
-      iqamaNumber: json['iqamaNumber'] as String? ?? '',
-      totalWorkDays: json['totalWorkDays'] as int? ?? 0,
+      name_en: json['name_en'] ?? json['name'] ?? '',
+      name_ar: json['name_ar'] ?? '',
+      area: json['area'] ?? '',
+      iqamaNumber: json['iqamaNumber'] ?? '',
+      totalWorkDays: json['totalWorkDays'] ?? 0,
+      supervisorId: json['supervisorId'],
     );
   }
 }

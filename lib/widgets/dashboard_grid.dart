@@ -3,7 +3,7 @@ import '../l10n/app_localizations.dart';
 
 class DashboardGrid extends StatelessWidget {
   final bool isArabic;
-  final VoidCallback onSupervisorManagement;
+  //final VoidCallback onSupervisorManagement;
   final VoidCallback onForemanManagement;
   final VoidCallback onVehicleManagement;
   final VoidCallback onDriverManagement;
@@ -16,7 +16,7 @@ class DashboardGrid extends StatelessWidget {
   const DashboardGrid({
     super.key,
     required this.isArabic,
-    required this.onSupervisorManagement,
+    //required this.onSupervisorManagement,
     required this.onForemanManagement,
     required this.onVehicleManagement,
     required this.onDriverManagement,
@@ -38,14 +38,14 @@ class DashboardGrid extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       childAspectRatio: 1.1,
       children: [
-        _buildGridItem(
-          context,
-          icon: Icons.supervisor_account,
-          title: l10n.supervisor,
-          subtitle: l10n.manageSupervisors,
-          color: Colors.blue,
-          onTap: onSupervisorManagement,
-        ),
+        // _buildGridItem(
+        //   context,
+        //   icon: Icons.supervisor_account,
+        //   title: l10n.supervisor,
+        //   subtitle: l10n.manageSupervisors,
+        //   color: Colors.blue,
+        //   onTap: onSupervisorManagement,
+        // ),
         _buildGridItem(
           context,
           icon: Icons.groups,
@@ -97,16 +97,16 @@ class DashboardGrid extends StatelessWidget {
         _buildGridItem(
           context,
           icon: Icons.assessment,
-          title: isArabic ? 'سپروائزر رپورٹس' : 'Supervisor Reports',
-          subtitle: isArabic ? 'تفصیلی رپورٹس' : 'Detailed Reports',
+          title: isArabic ? ' تقرير المشرف' : 'Supervisor Reports',
+          subtitle: isArabic ? 'تقارير مفصلة ' : 'Detailed Reports',
           color: Colors.brown,
           onTap: onSupervisorReports,
         ),
         _buildGridItem(
           context,
           icon: Icons.analytics,
-          title: isArabic ? 'فورمین رپورٹس' : 'Foreman Reports',
-          subtitle: isArabic ? 'فورمین کی تفصیلات' : 'Foreman Details',
+          title: isArabic ? ' تقریر المراقب' : 'Foreman Reports',
+          subtitle: isArabic ? ' تفاصيل ' : 'Foreman Details',
           color: Colors.green,
           onTap: onForemanReports,
         ),

@@ -1,11 +1,13 @@
 // lib/screens/reports/foreman_report_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:zahrancleaning/l10n/app_localizations.dart';
 import '../../models/foreman.dart';
 import '../../models/supervisor.dart';
 import '../../models/vehicle.dart';
 import '../../services/app_data_service.dart';
 import '../../services/inventory_provider.dart';
+import '../../services/language_provider.dart';
 
 class ForemanReportScreen extends StatelessWidget {
   final Foreman foreman;
@@ -18,9 +20,18 @@ class ForemanReportScreen extends StatelessWidget {
       context,
       listen: false,
     );
+    final isArabic = Provider.of<LanguageProvider>(context).isArabic;
+    String t(String en, String ar) => isArabic ? ar : en;
 
     return Scaffold(
-      appBar: AppBar(title: Text('${foreman.name}\'s Report')),
+      appBar: AppBar(
+        title: Text(
+          isArabic
+              ? '${foreman.name_ar} - ${t('Report', 'تقرير')}'
+              : '${foreman.name_en} ${t('Report', 'تقرير')}',
+        ),
+      ),
+
       body: StreamBuilder<Supervisor?>(
         stream: appData.getSupervisorById(foreman.supervisorId),
         builder: (context, supervisorSnapshot) {
@@ -32,7 +43,9 @@ class ForemanReportScreen extends StatelessWidget {
                   vehicleSnapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
               }
-              final supervisorName = supervisorSnapshot.data?.name_en ?? 'N/A';
+              final supervisorName = isArabic
+                  ? (supervisorSnapshot.data?.name_ar ?? 'N/A')
+                  : (supervisorSnapshot.data?.name_en ?? 'N/A');
               final vehicles = vehicleSnapshot.data ?? [];
               final inventory = inventoryProvider.itemAssignments
                   .where((i) => i.foremanId == foreman.id)
@@ -41,23 +54,23 @@ class ForemanReportScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Text('Supervisor: $supervisorName'),
-                  Text('Total Labour: ${foreman.totalAssignedLabour}'),
+                  Text('${t('Supervisor', 'المشرف')}: $supervisorName'),
+                  Text('${t('Total Labour', 'إجمالي العمال')}: ${foreman.totalAssignedLabour}'),
                   const Divider(),
-                  const Text(
-                    'Vehicles:',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  Text(
+                    t('Vehicles:', 'المركبات:'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   ...vehicles.map(
                     (v) => Text(' • ${v.vehicleType} (${v.doorNumber})'),
                   ),
                   const Divider(),
-                  const Text(
-                    'Inventory:',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  Text(
+                    t('Inventory:', 'المخزون:'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   ...inventory.map(
-                    (i) => Text(' • ${i.itemName} (Qty: ${i.quantity})'),
+                    (i) => Text(' • ${i.itemName} (${t('Qty', 'الكمية')}: ${i.quantity})'),
                   ),
                 ],
               );

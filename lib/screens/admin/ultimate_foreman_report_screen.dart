@@ -1,6 +1,7 @@
 // lib/screens/admin/ultimate_foreman_report_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:zahrancleaning/l10n/app_localizations.dart';
 import '../../models/foreman.dart';
 import '../../models/supervisor.dart';
 import '../../models/vehicle.dart';
@@ -15,7 +16,14 @@ class UltimateForemanReportScreen extends StatelessWidget {
     final appData = Provider.of<AppDataService>(context, listen: false);
 
     return Scaffold(
-      appBar: AppBar(title: Text(foreman.name)),
+     appBar: AppBar(
+  title: Text(
+    AppLocalizations.of(context)?.localeName == 'ar'
+        ? foreman.name_ar
+        : foreman.name_en,
+  ),
+),
+
       body: StreamBuilder<List<dynamic>>(
         stream: Stream.fromFutures([
           appData

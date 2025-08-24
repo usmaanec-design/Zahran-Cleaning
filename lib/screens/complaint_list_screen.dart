@@ -1,5 +1,3 @@
-// lib/screens/complaint_list_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -8,6 +6,7 @@ import '../models/daily_complaint_entry.dart';
 import '../models/supervisor.dart';
 import '../models/complaint.dart';
 import '../services/app_data_service.dart';
+import 'package:firebase_auth/firebase_auth.dart'; // Add this import
 
 class ComplaintListScreen extends StatefulWidget {
   final ComplaintType type;
@@ -18,48 +17,59 @@ class ComplaintListScreen extends StatefulWidget {
 }
 
 class _ComplaintListScreenState extends State<ComplaintListScreen> {
-  final _formKey = GlobalKey<FormState>(); // Form validation ke liye
+  final _formKey = GlobalKey<FormState>();
   DateTime _selectedDate = DateTime.now();
-  String? _selectedSupervisorId; // <-- Iski type String? kar dein
+  Supervisor? _currentSupervisor; // Store current supervisor data
 
   final _totalController = TextEditingController();
   final _solvedController = TextEditingController();
 
+  @override
+  void initState() {
+    super.initState();
+    _loadCurrentSupervisor();
+  }
+
+  void _loadCurrentSupervisor() {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user != null) {
+    final service = context.read<AppDataService>();
+    service.getSupervisorById(user.uid).listen((supervisor) {
+      if (mounted) {
+        setState(() {
+          _currentSupervisor = supervisor;
+        });
+      }
+    });
+  }
+}
+
   void _addEntry() {
-    if (_formKey.currentState!.validate()) {
+    if (_formKey.currentState!.validate() && _currentSupervisor != null) {
       final service = context.read<AppDataService>();
-
-      // supervisors ki mojooda list hasil karein
-      final supervisorsList = context
-          .read<
-            List<Supervisor>
-          >(); // Iske liye humein Provider ki zaroorat paregi
-
-      // ID se poora Supervisor object dhoondein
-      final selectedSupervisor = supervisorsList.firstWhere(
-        (s) => s.id == _selectedSupervisorId,
-      );
 
       final entry = DailyComplaintEntry(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         type: widget.type,
         date: _selectedDate,
-        area: selectedSupervisor.areaId, // Ab humein object mil gaya hai
-        supervisorId: selectedSupervisor.id,
+        area: _currentSupervisor!.areaId,
+        supervisorId: _currentSupervisor!.id,
         totalReceived: int.tryParse(_totalController.text) ?? 0,
         totalSolved: int.tryParse(_solvedController.text) ?? 0,
       );
+
       service.addOrUpdateComplaintEntry(entry);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Entry Added Successfully!")),
       );
+
       setState(() {
-        _selectedSupervisorId = null; // ID ko reset karein
         _totalController.clear();
         _solvedController.clear();
         _selectedDate = DateTime.now();
       });
+
       FocusScope.of(context).unfocus();
     }
   }
@@ -75,7 +85,13 @@ class _ComplaintListScreenState extends State<ComplaintListScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final service = context.watch<AppDataService>();
-    final bool isArabic = AppLocalizations.of(context)!.localeName == 'ar';
+    final bool isArabic = l10n.localeName == 'ar';
+
+    if (_currentSupervisor == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -95,7 +111,6 @@ class _ComplaintListScreenState extends State<ComplaintListScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Form(
-              // <-- Form widget add karein
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,6 +120,20 @@ class _ComplaintListScreenState extends State<ComplaintListScreen> {
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 20),
+
+                  // Current Supervisor Info
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      l10n.supervisor,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      isArabic 
+                          ? _currentSupervisor!.name_ar 
+                          : _currentSupervisor!.name_en,
+                    ),
+                  ),
 
                   // Date Picker
                   ListTile(
@@ -128,66 +157,6 @@ class _ComplaintListScreenState extends State<ComplaintListScreen> {
                     },
                   ),
 
-                  const SizedBox(height: 16),
-
-                  // Supervisor Dropdown
-                  StreamBuilder<List<Supervisor>>(
-                    stream: service.getSupervisorsStream(),
-                    builder: (context, snapshot) {
-                      if (!snapshot.hasData) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      final supervisors = snapshot.data!;
-
-                      // Yahan Provider add karein
-                      return Provider<List<Supervisor>>.value(
-                        value: supervisors,
-                        child: DropdownButtonFormField<String?>(
-                          // <-- Type ko String? karein
-                          value: _selectedSupervisorId,
-                          hint: Text(
-                            isArabic ? 'اختر المشرف' : 'Select Supervisor',
-                          ),
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 16,
-                            ),
-                          ),
-                          items: supervisors.map((supervisor) {
-                            return DropdownMenuItem<String?>(
-                              // <-- Type ko String? karein
-                              value: supervisor
-                                  .id, // <-- VALUE ab supervisor ki ID hai
-                              child: Text(
-                                isArabic
-                                    ? supervisor.name_ar
-                                    : supervisor.name_en,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (String? newId) {
-                            // <-- Yahan nayi ID aayegi
-                            setState(() {
-                              _selectedSupervisorId = newId;
-                            });
-                          },
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return isArabic
-                                  ? 'هذا الحقل مطلوب'
-                                  : 'This field is required';
-                            }
-                            return null;
-                          },
-                        ),
-                      );
-                    },
-                  ),
-
                   const SizedBox(height: 20),
 
                   // Entry Fields
@@ -201,6 +170,14 @@ class _ComplaintListScreenState extends State<ComplaintListScreen> {
                             border: const OutlineInputBorder(),
                           ),
                           keyboardType: TextInputType.number,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return isArabic
+                                  ? 'هذا الحقل مطلوب'
+                                  : 'This field is required';
+                            }
+                            return null;
+                          },
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -212,12 +189,21 @@ class _ComplaintListScreenState extends State<ComplaintListScreen> {
                             border: const OutlineInputBorder(),
                           ),
                           keyboardType: TextInputType.number,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return isArabic
+                                  ? 'هذا الحقل مطلوب'
+                                  : 'This field is required';
+                            }
+                            return null;
+                          },
                         ),
                       ),
                     ],
                   ),
 
                   const SizedBox(height: 30),
+
                   ElevatedButton(
                     onPressed: _addEntry,
                     style: ElevatedButton.styleFrom(

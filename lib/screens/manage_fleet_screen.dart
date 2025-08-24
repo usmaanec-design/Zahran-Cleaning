@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zahrancleaning/l10n/app_localizations.dart';
 import '../models/driver.dart';
 import '../models/vehicle.dart';
 import '../services/app_data_service.dart';
@@ -49,7 +50,9 @@ class _ManageFleetScreenState extends State<ManageFleetScreen> {
                   final driver = drivers[index];
                   return ListTile(
                     leading: const Icon(Icons.person),
-                    title: Text(driver.name),
+                    title: Text(
+                      widget.isArabic ? driver.name_ar : driver.name_en,
+                    ),
                     subtitle: Text(
                       '${widget.isArabic ? 'رقم الإقامة' : 'Iqama'}: ${driver.iqamaNumber}\n${widget.isArabic ? 'الرقم الوظيفي' : 'ID'}: ${driver.id}',
                     ),
@@ -85,11 +88,13 @@ class _ManageFleetScreenState extends State<ManageFleetScreen> {
   }
 
   void _showDriverForm({Driver? driver}) {
-    final nameController = TextEditingController(text: driver?.name ?? '');
+    final nameEnController = TextEditingController(text: driver?.name_en ?? '');
+    final nameArController = TextEditingController(text: driver?.name_ar ?? '');
     final iqamaController = TextEditingController(
       text: driver?.iqamaNumber ?? '',
     );
     final idController = TextEditingController(text: driver?.id ?? '');
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -102,10 +107,17 @@ class _ManageFleetScreenState extends State<ManageFleetScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-              controller: nameController,
+              controller: nameEnController,
               decoration: InputDecoration(
-                labelText: widget.isArabic ? 'اسم السائق' : 'Driver Name',
+                labelText: 'Driver Name (English)',
               ),
+            ),
+            TextField(
+              controller: nameArController,
+              decoration: InputDecoration(
+                labelText: 'اسم السائق (عربي)',
+              ),
+              textDirection: TextDirection.rtl,
             ),
             TextField(
               controller: iqamaController,
@@ -130,12 +142,14 @@ class _ManageFleetScreenState extends State<ManageFleetScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              if (nameController.text.isNotEmpty &&
+              if (nameEnController.text.isNotEmpty &&
+                  nameArController.text.isNotEmpty &&
                   iqamaController.text.isNotEmpty &&
                   idController.text.isNotEmpty) {
                 final newDriver = Driver(
                   id: idController.text,
-                  name: nameController.text,
+                  name_en: nameEnController.text,
+                  name_ar: nameArController.text,
                   iqamaNumber: iqamaController.text,
                 );
                 if (driver == null) {
@@ -336,7 +350,9 @@ class _ManageFleetScreenState extends State<ManageFleetScreen> {
                                     .map(
                                       (d) => DropdownMenuItem(
                                         value: d.id,
-                                        child: Text(d.name),
+                                        child: Text(
+                                          widget.isArabic ? d.name_ar : d.name_en,
+                                        ),
                                       ),
                                     )
                                     .toList(),
@@ -355,9 +371,7 @@ class _ManageFleetScreenState extends State<ManageFleetScreen> {
                                       (s) => DropdownMenuItem(
                                         value: s.id,
                                         child: Text(
-                                          widget.isArabic
-                                              ? s.name_ar
-                                              : s.name_en,
+                                          widget.isArabic ? s.name_ar : s.name_en,
                                         ),
                                       ),
                                     )
@@ -378,7 +392,9 @@ class _ManageFleetScreenState extends State<ManageFleetScreen> {
                                     .map(
                                       (f) => DropdownMenuItem(
                                         value: f.id,
-                                        child: Text(f.name),
+                                        child: Text(
+                                          widget.isArabic ? f.name_ar : f.name_en,
+                                        ),
                                       ),
                                     )
                                     .toList(),

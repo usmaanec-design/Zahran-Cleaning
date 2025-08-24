@@ -1,11 +1,19 @@
+// lib/screens/login_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:zahrancleaning/screens/sign_up_screen';
+import 'package:zahrancleaning/services/language_provider.dart';
+
 import '../services/app_data_service.dart';
 import '../services/user_provider.dart';
+import '../auth_service.dart';
+import '../models/user.dart';
 import 'dashboard_screen.dart';
 import 'admin/admin_dashboard_screen.dart';
+import '../l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,12 +23,29 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // Controllers for input fields
   final TextEditingController _iqamaController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
   bool _obscurePassword = true;
+  bool _rememberMe = true;
+
+  String _normalize(String input) {
+    // Trim, lowercase, and remove zero-width/non-breaking spaces
+    final cleaned = input
+        .trim()
+        .replaceAll('\u200f', '')
+        .replaceAll('\u200e', '')
+        .replaceAll('\u00A0', '')
+        .toLowerCase();
+    return cleaned;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedCredentials();
+  }
 
   @override
   void dispose() {
@@ -29,59 +54,121 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  // Enhanced login logic with Firestore integration
+  // Load saved IQAMA and password
+  Future<void> _loadSavedCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedIqama = prefs.getString('iqamaNumber') ?? '';
+    final savedPassword = prefs.getString('password') ?? '';
+
+    setState(() {
+      _iqamaController.text = savedIqama;
+      _passwordController.text = savedPassword;
+    });
+  }
+
+  // Save credentials if "Remember Me" is checked
+  Future<void> _saveCredentials(String iqama, String password) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_rememberMe) {
+      await prefs.setString('iqamaNumber', iqama);
+      await prefs.setString('password', password);
+    } else {
+      await prefs.remove('iqamaNumber');
+      await prefs.remove('password');
+    }
+  }
+
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Step 1: User se input lein
+    final l10n = AppLocalizations.of(context)!;
+    final bool isArabic = l10n.localeName == 'ar';
     final String iqamaNumber = _iqamaController.text.trim();
     final String password = _passwordController.text.trim();
+    final String normIqama = _normalize(iqamaNumber);
+    final String normPassword = _normalize(password);
 
-    // Basic validation
     if (iqamaNumber.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter Iqama and Password'),
+        SnackBar(
+          content: Text(l10n.pleaseEnterIqamaAndPassword),
           backgroundColor: Colors.orange,
         ),
       );
       return;
     }
 
-    // Loading shuru karein
     setState(() {
       _isLoading = true;
     });
 
     try {
-      // Check if it's admin login
-      if (iqamaNumber == 'admin' && password == 'admin123') {
-        // Admin login successful - set user role
+      final authService = Provider.of<AuthService>(context, listen: false);
+
+      // Admin login from same screen:
+      // Consider admin when iqama is 'admin' OR 'admin@sharq.com'.
+      // Use the entered password to sign into Firebase; fallback to anonymous if it fails.
+      final String adminEmail = 'admin@sharq.com';
+      final bool isAdminIqama = normIqama == 'admin' || iqamaNumber.toLowerCase() == adminEmail;
+      if (isAdminIqama) {
         final userProvider = Provider.of<UserProvider>(context, listen: false);
         userProvider.setUser(
           userId: 'admin',
           userRole: 'admin',
           userName: 'Administrator',
+          userNameAr: 'المدير',
         );
+
+        await authService.signIn(
+          AppUser(
+            id: 'admin',
+            name_en: 'Administrator',
+            name_ar: 'المدير',
+            role: 'admin',
+            area: '',
+            email: '',
+          ),
+        );
+
+        // Also sign in to Firebase Auth so Storage/Firestore have permissions
+        try {
+          await FirebaseAuth.instance.signInWithEmailAndPassword(
+            email: adminEmail,
+            password: password,
+          );
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'user-not-found') {
+            // Create the admin user on first run if it doesn't exist
+            if (password.length >= 6) {
+              await FirebaseAuth.instance.createUserWithEmailAndPassword(
+                email: adminEmail,
+                password: password,
+              );
+            } else {
+              await FirebaseAuth.instance.signInAnonymously();
+            }
+          } else if (e.code == 'wrong-password' || e.code == 'invalid-credential' || e.code == 'user-disabled') {
+            // Fallback to anonymous auth so admin can still operate with authenticated context
+            await FirebaseAuth.instance.signInAnonymously();
+          } else {
+            // For network/too-many-requests and other transient issues, also fallback to anonymous
+            await FirebaseAuth.instance.signInAnonymously();
+          }
+        }
+
+        await _saveCredentials(iqamaNumber, password); // Save admin credentials
         _navigateToAdminDashboard();
         return;
       }
 
-      // Step 2: Iqama ko email format mein badlein
       final String emailForFirebase = '$iqamaNumber@sharq.com';
-      print('Firebase ko yeh email bheja jaa raha hai: $emailForFirebase');
 
-      // Step 3: Firebase se login karne ki koshish karein
       final UserCredential userCredential = await FirebaseAuth.instance
           .signInWithEmailAndPassword(
-            email: emailForFirebase,
-            password: password,
-          );
+        email: emailForFirebase,
+        password: password,
+      );
 
-      // Agar upar wali line mein error nahi aaya, to login kamyab hai
-      print('LOGIN KAMYAB! User UID: ${userCredential.user?.uid}');
-
-      // Step 4: Login kamyab hone par, user ka data Firestore se get karein
       if (userCredential.user != null) {
         try {
           final userDoc = await FirebaseFirestore.instance
@@ -89,86 +176,82 @@ class _LoginScreenState extends State<LoginScreen> {
               .doc(userCredential.user!.uid)
               .get();
 
+          String userRole = 'supervisor';
+          String userNameEn = 'Supervisor';
+          String userNameAr = 'مشرف';
+          String userArea = '';
+
           if (userDoc.exists) {
             final userData = userDoc.data()!;
-            final userRole = userData['role'] ?? 'supervisor';
-            final userName = userData['name'] ?? 'Supervisor';
-            final userArea = userData['area'] ?? '';
+            userRole = userData['role'] ?? 'supervisor';
+            userNameEn = userData['name_en'] ?? 'Supervisor';
+            userNameAr = userData['name_ar'] ?? 'مشرف';
+            userArea = userData['area'] ?? '';
+          }
 
-            print('User Role: $userRole');
-            print('User Name: $userName');
-            print('User Area: $userArea');
+          final userProvider = Provider.of<UserProvider>(context, listen: false);
+          userProvider.setUser(
+            userId: iqamaNumber,
+            userRole: userRole,
+            userName: userNameEn,
+            userNameAr: userNameAr,
+          );
 
-            // Set user role in UserProvider
-            final userProvider = Provider.of<UserProvider>(
-              context,
-              listen: false,
+          await authService.signIn(
+            AppUser(
+              id: iqamaNumber,
+              name_en: userNameEn,
+              name_ar: userNameAr,
+              role: userRole,
+              area: userArea,
+              email: emailForFirebase,
+            ),
+          );
+
+          await _saveCredentials(iqamaNumber, password); // Save supervisor credentials
+
+          if (mounted) {
+            final displayName = isArabic ? userNameAr : userNameEn;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('${l10n.loginSuccessful} $displayName'),
+                backgroundColor: Colors.green,
+              ),
             );
-            userProvider.setUser(
-              userId: iqamaNumber,
-              userRole: userRole,
-              userName: userName,
-            );
+          }
 
-            // Show success message
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Login Successful! Welcome, $userName'),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            }
-
-            // Navigate based on role
-            if (userRole == 'admin') {
-              _navigateToAdminDashboard();
-            } else {
-              _navigateToUserDashboard(userCredential.user);
-            }
+          if (userRole == 'admin') {
+            _navigateToAdminDashboard();
           } else {
-            print('Error: User data not found in Firestore!');
-
-            // Fallback: Create basic supervisor profile
-            final userProvider = Provider.of<UserProvider>(
-              context,
-              listen: false,
-            );
-            userProvider.setUser(
-              userId: iqamaNumber,
-              userRole: 'supervisor',
-              userName: 'Supervisor',
-            );
-
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Login Successful! (Basic Profile)'),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            }
-
             _navigateToUserDashboard(userCredential.user);
           }
         } catch (firestoreError) {
-          print('Firestore Error: $firestoreError');
-
-          // Fallback: Use basic supervisor profile
-          final userProvider = Provider.of<UserProvider>(
-            context,
-            listen: false,
-          );
+          // Fallback basic profile
+          final userProvider = Provider.of<UserProvider>(context, listen: false);
           userProvider.setUser(
             userId: iqamaNumber,
             userRole: 'supervisor',
             userName: 'Supervisor',
+            userNameAr: 'مشرف',
           );
+
+          await authService.signIn(
+            AppUser(
+              id: iqamaNumber,
+              name_en: 'Supervisor',
+              name_ar: 'مشرف',
+              role: 'supervisor',
+              area: '',
+              email: emailForFirebase,
+            ),
+          );
+
+          await _saveCredentials(iqamaNumber, password); // Save fallback credentials
 
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Login Successful! (Basic Profile)'),
+              SnackBar(
+                content: Text(l10n.loginSuccessfulBasicProfile),
                 backgroundColor: Colors.green,
               ),
             );
@@ -178,49 +261,46 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
     } on FirebaseAuthException catch (e) {
-      // Agar login fail hua hai, to yahan error dikhayein
-      print('LOGIN FAILED: ${e.message}');
-
-      String errorMessage = 'Invalid Iqama or Password';
+      final l10n = AppLocalizations.of(context)!;
+      String errorMessage = l10n.invalidIqamaOrPassword;
 
       switch (e.code) {
         case 'user-not-found':
-          errorMessage = 'User not found. Please check your Iqama number.';
+          errorMessage = l10n.userNotFound;
           break;
         case 'wrong-password':
-          errorMessage = 'Incorrect password. Please try again.';
+          errorMessage = l10n.incorrectPassword;
           break;
         case 'invalid-email':
-          errorMessage = 'Invalid Iqama number format.';
+          errorMessage = l10n.invalidIqamaFormat;
           break;
         case 'user-disabled':
-          errorMessage = 'Account has been disabled. Contact administrator.';
+          errorMessage = l10n.accountDisabled;
           break;
         case 'too-many-requests':
-          errorMessage = 'Too many failed attempts. Please try again later.';
+          errorMessage = l10n.tooManyAttempts;
           break;
       }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Login Failed: $errorMessage'),
+            content: Text('${l10n.loginFailed}: $errorMessage'),
             backgroundColor: Colors.red,
           ),
         );
       }
     } catch (e) {
-      print('Unexpected Error: $e');
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Login failed: ${e.toString()}'),
+            content: Text('${l10n.loginFailed}: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
       }
     } finally {
-      // Loading khatam karein, chahe login kamyab ho ya fail
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -241,17 +321,40 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  void _navigateToSignup() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SignupScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+Provider.of<LanguageProvider>(context);
     return Scaffold(
+       appBar: AppBar(
+      backgroundColor: Colors.orange,
+      elevation: 0,
+      
+      actions: [
+        Consumer<LanguageProvider>(
+          builder: (context, langProvider, _) => IconButton(
+            icon: const Icon(Icons.language, color: Colors.white),
+            onPressed: () => langProvider.toggleLanguage(),
+          ),
+        ),
+      ],
+    ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.blue, Colors.lightBlue],
+            colors: [Colors.orange, Colors.deepOrange],
           ),
         ),
+
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -268,42 +371,40 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // App Logo
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.1),
+                            color: Colors.orange.withOpacity(0.1),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
                             Icons.cleaning_services,
                             size: 64,
-                            color: Colors.blue,
+                            color: Colors.orange,
                           ),
                         ),
                         const SizedBox(height: 24),
-
-                        // App Title
-                        const Text(
-                          'Zahran Cleaning',
-                          style: TextStyle(
+                        Text(
+                          l10n.appTitle,
+                          style: const TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            color: Colors.blue,
+                            color: Colors.orange,
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Management System',
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                        Text(
+                          l10n.managementSystem,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.grey,
+                          ),
                         ),
                         const SizedBox(height: 32),
-
-                        // Iqama Number Field
                         TextFormField(
                           controller: _iqamaController,
                           decoration: InputDecoration(
-                            labelText: 'Iqama Number',
+                            labelText: l10n.iqamaNumber,
                             prefixIcon: const Icon(Icons.person),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -311,22 +412,19 @@ class _LoginScreenState extends State<LoginScreen> {
                             filled: true,
                             fillColor: Colors.grey.withOpacity(0.1),
                           ),
-                          keyboardType: TextInputType.number,
                           validator: (value) {
                             if (value == null || value.isEmpty) {
-                              return 'Please enter Iqama number';
+                              return l10n.pleaseEnterIqamaNumber;
                             }
                             return null;
                           },
                         ),
                         const SizedBox(height: 20),
-
-                        // Password Field
                         TextFormField(
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           decoration: InputDecoration(
-                            labelText: 'Password',
+                            labelText: l10n.password,
                             prefixIcon: const Icon(Icons.lock),
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -348,122 +446,33 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
-                              return 'Please enter password';
+                              return l10n.pleaseEnterPassword;
                             }
                             return null;
                           },
                         ),
-                        const SizedBox(height: 32),
-
-                        // Login Button
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Checkbox(
+                              value: _rememberMe,
+                              onChanged: (value) {
+                                setState(() {
+                                  _rememberMe = value ?? true;
+                                });
+                              },
+                            ),
+                            Text(l10n.rememberMe),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
                         SizedBox(
                           width: double.infinity,
                           height: 50,
                           child: ElevatedButton(
-                            onPressed: () async {
-                              final String iqamaNumber = _iqamaController.text
-                                  .trim();
-                              final String password = _passwordController.text
-                                  .trim();
-
-                              if (iqamaNumber.isEmpty || password.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Please enter Iqama and Password',
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
-
-                              // Loading indicator shuru karein (agar aapne banaya hai)
-                              // setState(() => _isLoading = true);
-
-                              final String emailForFirebase =
-                                  '$iqamaNumber@sharq.com';
-
-                              try {
-                                // Step 1: Firebase se login karein
-                                final UserCredential userCredential =
-                                    await FirebaseAuth.instance
-                                        .signInWithEmailAndPassword(
-                                          email: emailForFirebase,
-                                          password: password,
-                                        );
-
-                                print(
-                                  'LOGIN KAMYAB! User UID: ${userCredential.user?.uid}',
-                                );
-
-                                // Step 2: Login kamyab hone par, user ka data Firestore se get karein
-                                if (userCredential.user != null) {
-                                  final userDoc = await FirebaseFirestore
-                                      .instance
-                                      .collection('supervisors')
-                                      .doc(userCredential.user!.uid)
-                                      .get();
-
-                                  if (userDoc.exists) {
-                                    final userRole = userDoc.data()?['role'];
-                                    print('User Role: $userRole');
-
-                                    // Step 3: YEH HAI ASAL JADU! Role ke hisab se faisla karein
-                                    if (userRole == 'admin') {
-                                      // Agar user ADMIN hai, to Admin Dashboard par bhejein
-                                      Navigator.pushReplacement(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const AdminDashboardScreen(),
-                                        ),
-                                      );
-                                    } else if (userRole == 'supervisor') {
-                                      // Agar user SUPERVISOR hai, to Supervisor Dashboard par bhejein
-                                      Navigator.pushReplacement(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const DashboardScreen(),
-                                        ),
-                                      );
-                                    } else {
-                                      // Agar role ajeeb sa hai
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        const SnackBar(
-                                          content: Text(
-                                            'Error: Unknown user role.',
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  } else {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Error: User profile not found.',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                }
-                              } on FirebaseAuthException catch (e) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Login Failed: Invalid Iqama or Password',
-                                    ),
-                                  ),
-                                );
-                              } finally {
-                                // Loading indicator band karein (agar aapne banaya hai)
-                                // if(mounted) setState(() => _isLoading = false);
-                              }
-                            },
+                            onPressed: _isLoading ? null : _handleLogin,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue,
+                              backgroundColor: Colors.orange,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -481,9 +490,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     ),
                                   )
-                                : const Text(
-                                    'Login',
-                                    style: TextStyle(
+                                : Text(
+                                    l10n.login,
+                                    style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -491,35 +500,44 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-
-                        // Demo Credentials Info
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(l10n.notRegistered),
+                            TextButton(
+                              onPressed: _navigateToSignup,
+                              child: Text(
+                                l10n.signUp,
+                                style: const TextStyle(
+                                  color: Colors.orange,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.1),
+                            color: Colors.orange.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: Colors.blue.withOpacity(0.3),
+                              color: Colors.orange.withOpacity(0.3),
                             ),
                           ),
-                          child: const Column(
+                          child: Column(
                             children: [
                               Text(
-                                'Demo Credentials:',
-                                style: TextStyle(
+                                l10n.demoCredentials,
+                                style: const TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.blue,
+                                  color: Colors.orange,
                                 ),
                               ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Admin: iqama=admin, password=admin123',
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              Text(
-                                'Supervisor: Use your assigned credentials',
-                                style: TextStyle(fontSize: 12),
-                              ),
+                              const SizedBox(height: 4),
+                             
+                              Text(l10n.supervisorCredentials),
                             ],
                           ),
                         ),

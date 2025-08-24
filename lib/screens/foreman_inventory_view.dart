@@ -1,293 +1,123 @@
+// lib/services/inventory_provider.dart
+
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../services/inventory_provider.dart';
-import '../models/assignment.dart';
+import 'dart:math';
+import '../models/item_assignment.dart';
 import '../models/inventory_item.dart';
+import '../models/assignment.dart';
 
-class ForemanInventoryView extends StatefulWidget {
-  final String foremanId;
+class InventoryProvider with ChangeNotifier {
+  // Item assignments
+  final List<ItemAssignment> _itemAssignments = [];
+  List<ItemAssignment> get itemAssignments => _itemAssignments;
 
-  const ForemanInventoryView({super.key, required this.foremanId});
+  // Inventory items
+  final List<InventoryItem> _inventoryItems = [];
+  List<InventoryItem> get inventoryItems => _inventoryItems;
 
-  @override
-  State<ForemanInventoryView> createState() => _ForemanInventoryViewState();
-}
+  // Usage data per assignment ID
+  final Map<String, int> _usageData = {}; // assignmentId -> usedQuantity
 
-class _ForemanInventoryViewState extends State<ForemanInventoryView> {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('My Inventory - ${widget.foremanId}'),
-        backgroundColor: Colors.orange,
-        foregroundColor: Colors.white,
-      ),
-      body: Consumer<InventoryProvider>(
-        builder: (context, inventoryProvider, child) {
-          final assignments = inventoryProvider.getInventoryForForeman(
-            widget.foremanId,
+  void assignNewItem({
+    required String itemName,
+    required int quantity,
+    required String foremanId,
+    required String supervisorId,
+  }) {
+    final newItem = ItemAssignment(
+      id: Random().nextDouble().toString(),
+      itemName: itemName,
+      quantity: quantity,
+      foremanId: foremanId,
+      supervisorId: supervisorId,
+      dateAssigned: DateTime.now(), itemId: '',
+    );
+
+    _itemAssignments.add(newItem);
+    print(
+      'Naya Item Assign Hua: ${newItem.itemName}, Foreman ID: ${newItem.foremanId}, Supervisor ID: ${newItem.supervisorId}',
+    );
+    notifyListeners();
+  }
+
+  void addInventoryItem(String name, String category, int quantity) {
+    final newItem = InventoryItem(
+      id: Random().nextDouble().toString(),
+      name: name,
+      category: category,
+      totalQuantity: quantity,
+      itemId: '',
+    );
+
+    _inventoryItems.add(newItem);
+    print(
+      'Inventory Item Added: ${newItem.name}, Quantity: ${newItem.totalQuantity}',
+    );
+    notifyListeners();
+  }
+
+  int getAssignedQuantity(String itemId) {
+    return _itemAssignments
+        .where((a) => _getItemIdByName(a.itemName) == itemId)
+        .fold(0, (sum, a) => sum + a.quantity);
+  }
+
+  int getAvailableQuantity(String itemId) {
+    final item = _inventoryItems.firstWhere((item) => item.id == itemId);
+    final assignedQty = getAssignedQuantity(itemId);
+    return item.totalQuantity - assignedQty;
+  }
+
+  List<Assignment> getAssignmentsForItem(String itemId) {
+    return _itemAssignments
+        .where((a) => _getItemIdByName(a.itemName) == itemId)
+        .map((a) {
+          final usedQty = _usageData[a.id] ?? 0;
+          return Assignment(
+            id: a.id,
+            itemId: itemId,
+            foremanId: a.foremanId,
+            quantityAssigned: a.quantity,
+            quantityUsed: usedQty,
+            dateAssigned: a.dateAssigned,
           );
-
-          if (assignments.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.inventory_2_outlined,
-                    size: 64,
-                    color: Colors.grey,
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    'No items assigned to you yet',
-                    style: TextStyle(fontSize: 18, color: Colors.grey),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Contact your supervisor to get items assigned',
-                    style: TextStyle(fontSize: 14, color: Colors.grey),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            );
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16.0),
-            itemCount: assignments.length,
-            itemBuilder: (context, index) {
-              final assignment = assignments[index];
-              final item = inventoryProvider.items.firstWhere(
-                (item) => item.id == assignment.itemId,
-                orElse: () => InventoryItem(
-                  id: 'unknown',
-                  name: 'Unknown Item',
-                  category: 'Unknown',
-                  totalQuantity: 0,
-                ),
-              );
-
-              return Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item.name,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _getCategoryColor(item.category),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              item.category,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Quantity Information
-                      Row(
-                        children: [
-                          _buildQuantityInfo(
-                            'Assigned',
-                            assignment.quantityAssigned,
-                            Colors.blue,
-                          ),
-                          const SizedBox(width: 16),
-                          _buildQuantityInfo(
-                            'Used',
-                            assignment.quantityUsed,
-                            Colors.red,
-                          ),
-                          const SizedBox(width: 16),
-                          _buildQuantityInfo(
-                            'Remaining',
-                            assignment.remainingQuantity,
-                            Colors.green,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Report Usage Button
-                      if (assignment.remainingQuantity > 0)
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: () =>
-                                _showUsageDialog(context, assignment),
-                            icon: const Icon(Icons.report),
-                            label: const Text('Report Usage'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.orange,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
+        })
+        .toList();
   }
 
-  Widget _buildQuantityInfo(String label, int quantity, Color color) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-          const SizedBox(height: 4),
-          Text(
-            quantity.toString(),
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
+  List<Assignment> getInventoryForForeman(String foremanId) {
+    return _itemAssignments.where((a) => a.foremanId == foremanId).map((a) {
+      final usedQty = _usageData[a.id] ?? 0;
+      final itemId = _getItemIdByName(a.itemName);
+      return Assignment(
+        id: a.id,
+        itemId: itemId,
+        foremanId: a.foremanId,
+        quantityAssigned: a.quantity,
+        quantityUsed: usedQty,
+        dateAssigned: a.dateAssigned,
+      );
+    }).toList();
   }
 
-  void _showUsageDialog(BuildContext context, Assignment assignment) {
-    final TextEditingController usageController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Report Usage'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'How many items did you use?',
-              style: TextStyle(color: Colors.grey[600]),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: usageController,
-              decoration: InputDecoration(
-                labelText: 'Quantity Used',
-                hintText:
-                    'Enter quantity (max: ${assignment.remainingQuantity})',
-                border: const OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.number,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (usageController.text.isNotEmpty) {
-                try {
-                  final quantityUsed = int.parse(usageController.text);
-                  if (quantityUsed <= 0) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Quantity must be greater than 0'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                    return;
-                  }
-                  if (quantityUsed > assignment.remainingQuantity) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Cannot use more than ${assignment.remainingQuantity} items',
-                        ),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                    return;
-                  }
-
-                  final inventoryProvider = Provider.of<InventoryProvider>(
-                    context,
-                    listen: false,
-                  );
-                  inventoryProvider.reportUsage(assignment.id, quantityUsed);
-
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Usage reported: $quantityUsed items'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Error: ${e.toString()}'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Report'),
-          ),
-        ],
-      ),
-    );
+  void reportUsage(String assignmentId, int quantityUsed) {
+    final currentUsed = _usageData[assignmentId] ?? 0;
+    _usageData[assignmentId] = currentUsed + quantityUsed;
+    notifyListeners();
   }
 
-  Color _getCategoryColor(String category) {
-    switch (category.toLowerCase()) {
-      case 'chemicals':
-        return Colors.red;
-      case 'tools':
-        return Colors.blue;
-      case 'equipment':
-        return Colors.green;
-      case 'supplies':
-        return Colors.purple;
-      case 'safety gear':
-        return Colors.orange;
-      default:
-        return Colors.grey;
-    }
+  // Helper to get item ID by name
+  String _getItemIdByName(String name) {
+    return _inventoryItems.firstWhere((item) => item.name == name).id;
+  }
+
+  void assignItemToForeman(String itemId, String foremanId, int quantity) {
+    final item = _inventoryItems.firstWhere((item) => item.id == itemId);
+    assignNewItem(
+      itemName: item.name,
+      quantity: quantity,
+      foremanId: foremanId,
+      supervisorId: item.supervisorId ?? 'defaultSupervisor',
+    );
   }
 }

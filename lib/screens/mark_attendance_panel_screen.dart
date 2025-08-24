@@ -1,122 +1,109 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:geolocator/geolocator.dart';
+import 'package:zahrancleaning/services/location_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../l10n/app_localizations.dart';
-import '../models/supervisor.dart';
 import '../services/app_data_service.dart';
 
 class MarkAttendancePanelScreen extends StatefulWidget {
   const MarkAttendancePanelScreen({super.key});
+
   @override
-  State<MarkAttendancePanelScreen> createState() =>
-      _MarkAttendancePanelScreenState();
+  State<MarkAttendancePanelScreen> createState() => _MarkAttendancePanelScreenState();
 }
 
 class _MarkAttendancePanelScreenState extends State<MarkAttendancePanelScreen> {
-  String? _loadingSupervisorId;
-  Future<void> _markForSupervisor(Supervisor supervisor) async {
-    setState(() => _loadingSupervisorId = supervisor.id);
-    final service = Provider.of<AppDataService>(context, listen: false);
+  bool _isLoading = false;
+  String? _errorMessage;
 
-    // Check if attendance already marked today
-    final hasMarkedToday = await service.hasMarkedAttendanceToday(
-      supervisor.id,
-    );
-    if (hasMarkedToday) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Attendance already marked for this supervisor today."),
-        ),
-      );
-      setState(() => _loadingSupervisorId = null);
-      return;
-    }
+  Future<void> _markAttendance() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) throw Exception('Location services are disabled.');
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied)
-          throw Exception('Location permissions are denied');
+      // Get Firebase UID of current supervisor
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) {
+        throw Exception("Supervisor not logged in");
       }
-      if (permission == LocationPermission.deniedForever)
-        throw Exception('Location permissions are permanently denied.');
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+
+      // Get current location via platform-conditional service
+      final ll = await LocationService.getCurrentLatLng(context);
+      if (ll == null) {
+        throw Exception('Unable to get current location');
+      }
+
+      // Check if already marked today (using Firebase UID)
+      final appData = Provider.of<AppDataService>(context, listen: false);
+      final hasMarkedToday = await appData.hasMarkedAttendanceToday(uid);
+      if (hasMarkedToday) {
+        throw Exception('Attendance already marked today');
+      }
+
+      // Mark attendance with Firebase UID
+      await appData.markAttendance(
+        uid,
+        ll.lat,
+        ll.lng,
       );
-      await service.markAttendance(
-        supervisor.id,
-        position.latitude,
-        position.longitude,
-      );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Attendance marked for " + supervisor.name_en)),
-      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.attendanceMarkedSuccess)),
+        );
+        Navigator.pop(context);
+      }
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Error: " + e.toString())));
+      setState(() => _errorMessage = e.toString());
     } finally {
-      setState(() => _loadingSupervisorId = null);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.markAttendancePanel)),
-      body: StreamBuilder<List<Supervisor>>(
-        stream: Provider.of<AppDataService>(
-          context,
-          listen: false,
-        ).getSupervisorsStream(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return Center(child: Text(l10n.noSupervisorsFoundCta));
-          }
-
-          final supervisors = snapshot.data!;
-          return ListView.builder(
-            itemCount: supervisors.length,
-            itemBuilder: (context, index) {
-              final supervisor = supervisors[index];
-              final isLoading = _loadingSupervisorId == supervisor.id;
-
-              return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    child: Text(
-                      supervisor.name_en.isNotEmpty
-                          ? supervisor.name_en[0]
-                          : '',
-                    ),
-                  ),
-                  title: Text(supervisor.name_en),
-                  subtitle: Text(supervisor.areaId),
-                  trailing: ElevatedButton.icon(
-                    onPressed: isLoading
-                        ? null
-                        : () => _markForSupervisor(supervisor),
-                    icon: isLoading
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.location_on),
-                    label: Text(l10n.mark),
-                  ),
+      appBar: AppBar(title: Text(l10n.markAttendance)),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.location_on, size: 80, color: Colors.blue),
+              const SizedBox(height: 20),
+              Text(
+                l10n.markAttendanceAtCurrentLocation,
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 20),
+                Text(
+                  _errorMessage!,
+                  style: const TextStyle(color: Colors.red),
+                  textAlign: TextAlign.center,
                 ),
-              );
-            },
-          );
-        },
+              ],
+              const SizedBox(height: 40),
+              ElevatedButton(
+                onPressed: _isLoading ? null : _markAttendance,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(200, 50),
+                ),
+                child: _isLoading
+                    ? const CircularProgressIndicator()
+                    : Text(l10n.markAttendance),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

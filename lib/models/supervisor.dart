@@ -1,26 +1,25 @@
-// lib/models/supervisor.dart
 class Supervisor {
   final String id;
-  final String name_en; // <-- Isay 'name' se 'name_en' kiya
-  final String name_ar; // <-- Yeh nayi field add ki
+  final String name_en;
+  final String name_ar;
   final String email;
   final String role;
   final String areaId;
 
   Supervisor({
     required this.id,
-    required this.name_en,
-    required this.name_ar,
-    required this.email,
-    required this.role,
-    required this.areaId,
+    this.name_en = '',
+    this.name_ar = '',
+    this.email = '',
+    this.role = 'supervisor',
+    this.areaId = '',
   });
 
   factory Supervisor.fromJson(Map<String, dynamic> data, String documentId) {
     return Supervisor(
       id: documentId,
-      name_en: data['name_en'] ?? '', // <-- Yahan Firebase wala naam istemal kiya
-      name_ar: data['name_ar'] ?? '', // <-- Yahan Firebase wala naam istemal kiya
+      name_en: data['name_en'] ?? data['name'] ?? '',
+      name_ar: data['name_ar'] ?? '',
       email: data['email'] ?? '',
       role: data['role'] ?? 'supervisor',
       areaId: data['areaId'] ?? '',
@@ -36,4 +35,6 @@ class Supervisor {
       'areaId': areaId,
     };
   }
+
+  
 }

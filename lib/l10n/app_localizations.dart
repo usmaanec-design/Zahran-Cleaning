@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @admin.
   ///
   /// In en, this message translates to:
-  /// **'Admin Panel'**
+  /// **'Admin'**
   String get admin;
 
   /// No description provided for @adminPanelLogin.
@@ -623,7 +623,7 @@ abstract class AppLocalizations {
   /// No description provided for @noAttendanceRecords.
   ///
   /// In en, this message translates to:
-  /// **'No attendance records found yet.'**
+  /// **'No attendance records found'**
   String get noAttendanceRecords;
 
   /// No description provided for @date.
@@ -959,7 +959,7 @@ abstract class AppLocalizations {
   /// No description provided for @foremenListTitle.
   ///
   /// In en, this message translates to:
-  /// **'Foremen:'**
+  /// **'Foremen.'**
   String get foremenListTitle;
 
   /// No description provided for @roundsListTitle.
@@ -967,6 +967,444 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Round Numbers:'**
   String get roundsListTitle;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// No description provided for @confirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete this vehicle?'**
+  String get confirmDelete;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @vehicleDeletedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle deleted successfully.'**
+  String get vehicleDeletedSuccess;
+
+  /// No description provided for @vehicleDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete vehicle'**
+  String get vehicleDeleteFailed;
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zahran Cleaning'**
+  String get appTitle;
+
+  /// No description provided for @managementSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Management System'**
+  String get managementSystem;
+
+  /// No description provided for @createNewAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create New Account'**
+  String get createNewAccount;
+
+  /// No description provided for @signUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Up'**
+  String get signUp;
+
+  /// No description provided for @pleaseEnterIqamaAndPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter Iqama and Password'**
+  String get pleaseEnterIqamaAndPassword;
+
+  /// No description provided for @loginSuccessful.
+  ///
+  /// In en, this message translates to:
+  /// **'Login Successful! Welcome,'**
+  String get loginSuccessful;
+
+  /// No description provided for @loginSuccessfulBasicProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Login Successful! (Basic Profile)'**
+  String get loginSuccessfulBasicProfile;
+
+  /// No description provided for @loginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Login Failed'**
+  String get loginFailed;
+
+  /// No description provided for @invalidIqamaOrPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Iqama or Password'**
+  String get invalidIqamaOrPassword;
+
+  /// No description provided for @userNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'User not found. Please check your Iqama number.'**
+  String get userNotFound;
+
+  /// No description provided for @invalidIqamaFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Iqama number format.'**
+  String get invalidIqamaFormat;
+
+  /// No description provided for @accountDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Account has been disabled. Contact administrator.'**
+  String get accountDisabled;
+
+  /// No description provided for @tooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many failed attempts. Please try again later.'**
+  String get tooManyAttempts;
+
+  /// No description provided for @notRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not registered?'**
+  String get notRegistered;
+
+  /// No description provided for @demoCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo Credentials:'**
+  String get demoCredentials;
+
+  /// No description provided for @adminCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin: iqama=admin, password=admin123'**
+  String get adminCredentials;
+
+  /// No description provided for @supervisorCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor: Use your assigned credentials'**
+  String get supervisorCredentials;
+
+  /// No description provided for @fullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name'**
+  String get fullName;
+
+  /// No description provided for @pleaseEnterYourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your name'**
+  String get pleaseEnterYourName;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @pleaseEnterYourEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your email'**
+  String get pleaseEnterYourEmail;
+
+  /// No description provided for @enterValidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email'**
+  String get enterValidEmail;
+
+  /// No description provided for @pleaseEnterIqamaNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter Iqama number'**
+  String get pleaseEnterIqamaNumber;
+
+  /// No description provided for @role.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get role;
+
+  /// No description provided for @pleaseSelectRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a role'**
+  String get pleaseSelectRole;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @pleaseEnterPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter password'**
+  String get pleaseEnterPassword;
+
+  /// No description provided for @passwordMinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 6 characters'**
+  String get passwordMinLength;
+
+  /// No description provided for @confirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Password'**
+  String get confirmPassword;
+
+  /// No description provided for @pleaseConfirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your password'**
+  String get pleaseConfirmPassword;
+
+  /// No description provided for @passwordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get passwordsDoNotMatch;
+
+  /// No description provided for @signupSuccessful.
+  ///
+  /// In en, this message translates to:
+  /// **'Signup successful!'**
+  String get signupSuccessful;
+
+  /// No description provided for @signupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Signup failed. Please try again.'**
+  String get signupFailed;
+
+  /// No description provided for @emailAlreadyInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Email is already in use.'**
+  String get emailAlreadyInUse;
+
+  /// No description provided for @passwordTooWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Password should be at least 6 characters.'**
+  String get passwordTooWeak;
+
+  /// No description provided for @error.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get error;
+
+  /// No description provided for @alreadyHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get alreadyHaveAccount;
+
+  /// No description provided for @errorLoadingVehicles.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading vehicles'**
+  String get errorLoadingVehicles;
+
+  /// No description provided for @iqamaMustBeNumeric.
+  ///
+  /// In en, this message translates to:
+  /// **'Iqama number must be numeric'**
+  String get iqamaMustBeNumeric;
+
+  /// Label for area selection dropdown
+  ///
+  /// In en, this message translates to:
+  /// **'Select Area'**
+  String get selectArea;
+
+  /// Error message when no area is selected
+  ///
+  /// In en, this message translates to:
+  /// **'Please select an area'**
+  String get pleaseSelectArea;
+
+  /// Hint text for area name input field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter area name'**
+  String get enterAreaName;
+
+  /// Validation message when area name is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter an area name'**
+  String get pleaseEnterArea;
+
+  /// No description provided for @noDriversFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No drivers found'**
+  String get noDriversFound;
+
+  /// No description provided for @errorLoadingDrivers.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading drivers'**
+  String get errorLoadingDrivers;
+
+  /// No description provided for @confirmDeleteDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete this driver?'**
+  String get confirmDeleteDriver;
+
+  /// No description provided for @driverDeletedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver deleted successfully'**
+  String get driverDeletedSuccess;
+
+  /// No description provided for @driverDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete driver'**
+  String get driverDeleteFailed;
+
+  /// No description provided for @errorLoadingData.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading data'**
+  String get errorLoadingData;
+
+  /// No description provided for @deleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete failed'**
+  String get deleteFailed;
+
+  /// No description provided for @deleteSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted successfully'**
+  String get deleteSuccess;
+
+  /// No description provided for @markAttendanceAtCurrentLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark your attendance at current location'**
+  String get markAttendanceAtCurrentLocation;
+
+  /// No description provided for @attendanceMarkedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance marked successfully'**
+  String get attendanceMarkedSuccess;
+
+  /// No description provided for @mapOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the map'**
+  String get mapOpenFailed;
+
+  /// No description provided for @markAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark Attendance'**
+  String get markAttendance;
+
+  /// No description provided for @pendingComplaints.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Complaints'**
+  String get pendingComplaints;
+
+  /// No description provided for @totalComplaints.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Complaints'**
+  String get totalComplaints;
+
+  /// No description provided for @noEntriesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries found'**
+  String get noEntriesFound;
+
+  /// No description provided for @noDataAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No data available'**
+  String get noDataAvailable;
+
+  /// No description provided for @enterBothNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter name in both English and Arabic'**
+  String get enterBothNames;
+
+  /// No description provided for @saveVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Vehicle'**
+  String get saveVehicle;
+
+  /// No description provided for @noSupervisorData.
+  ///
+  /// In en, this message translates to:
+  /// **'No Supervisor Data'**
+  String get noSupervisorData;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Out'**
+  String get signOut;
+
+  /// No description provided for @confirmSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to sign out?'**
+  String get confirmSignOut;
+
+  /// No description provided for @signedOutSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Successfully signed out'**
+  String get signedOutSuccessfully;
+
+  /// No description provided for @signOutError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error signing out: {error}'**
+  String signOutError(Object error);
+
+  /// No description provided for @rememberMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember Me'**
+  String get rememberMe;
 }
 
 class _AppLocalizationsDelegate

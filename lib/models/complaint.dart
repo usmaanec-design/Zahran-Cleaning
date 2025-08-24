@@ -6,10 +6,13 @@ class Complaint {
   final String id;
   final ComplaintType type;
   final String complaintNumber;
-  final String supervisorId;
+String? supervisorId;
   ComplaintStatus status;
   final DateTime dateReceived;
   DateTime? dateSolved;
+  final int totalReceived;  // The actual property name in your model
+  final int totalSolved;
+  
 
   Complaint({
     required this.id,
@@ -19,6 +22,8 @@ class Complaint {
     this.status = ComplaintStatus.Pending,
     required this.dateReceived,
     this.dateSolved,
+    this.totalReceived = 0,
+    this.totalSolved = 0,
   });
 
   // 1. Data ko Firestore par bhejne ke liye yeh function shamil karein
@@ -30,6 +35,8 @@ class Complaint {
       'status': status.name,
       'dateReceived': dateReceived.toIso8601String(),
       'dateSolved': dateSolved?.toIso8601String(),
+      'totalReceived': totalReceived,
+      'totalSolved': totalSolved,
     };
   }
 
@@ -51,6 +58,9 @@ class Complaint {
       dateSolved: json['dateSolved'] != null
           ? DateTime.parse(json['dateSolved'] as String)
           : null,
+      totalReceived: json['totalReceived'] as int? ?? 0,
+      totalSolved: json['totalSolved'] as int? ?? 0,
     );
+    
   }
 }

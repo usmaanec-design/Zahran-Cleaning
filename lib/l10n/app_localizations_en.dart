@@ -42,7 +42,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supervisor => 'Supervisor';
 
   @override
-  String get admin => 'Admin Panel';
+  String get admin => 'Admin';
 
   @override
   String get adminPanelLogin => 'Admin Panel Login';
@@ -273,7 +273,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attendanceSheet => 'Attendance Sheet';
 
   @override
-  String get noAttendanceRecords => 'No attendance records found yet.';
+  String get noAttendanceRecords => 'No attendance records found';
 
   @override
   String get date => 'Date';
@@ -445,8 +445,234 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamAndRoundsTitle => 'Team & Rounds';
 
   @override
-  String get foremenListTitle => 'Foremen:';
+  String get foremenListTitle => 'Foremen.';
 
   @override
   String get roundsListTitle => 'Round Numbers:';
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get confirmDelete => 'Are you sure you want to delete this vehicle?';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get vehicleDeletedSuccess => 'Vehicle deleted successfully.';
+
+  @override
+  String get vehicleDeleteFailed => 'Failed to delete vehicle';
+
+  @override
+  String get appTitle => 'Zahran Cleaning';
+
+  @override
+  String get managementSystem => 'Management System';
+
+  @override
+  String get createNewAccount => 'Create New Account';
+
+  @override
+  String get signUp => 'Sign Up';
+
+  @override
+  String get pleaseEnterIqamaAndPassword => 'Please enter Iqama and Password';
+
+  @override
+  String get loginSuccessful => 'Login Successful! Welcome,';
+
+  @override
+  String get loginSuccessfulBasicProfile => 'Login Successful! (Basic Profile)';
+
+  @override
+  String get loginFailed => 'Login Failed';
+
+  @override
+  String get invalidIqamaOrPassword => 'Invalid Iqama or Password';
+
+  @override
+  String get userNotFound => 'User not found. Please check your Iqama number.';
+
+  @override
+  String get invalidIqamaFormat => 'Invalid Iqama number format.';
+
+  @override
+  String get accountDisabled =>
+      'Account has been disabled. Contact administrator.';
+
+  @override
+  String get tooManyAttempts =>
+      'Too many failed attempts. Please try again later.';
+
+  @override
+  String get notRegistered => 'Not registered?';
+
+  @override
+  String get demoCredentials => 'Demo Credentials:';
+
+  @override
+  String get adminCredentials => 'Admin: iqama=admin, password=admin123';
+
+  @override
+  String get supervisorCredentials =>
+      'Supervisor: Use your assigned credentials';
+
+  @override
+  String get fullName => 'Full Name';
+
+  @override
+  String get pleaseEnterYourName => 'Please enter your name';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get pleaseEnterYourEmail => 'Please enter your email';
+
+  @override
+  String get enterValidEmail => 'Please enter a valid email';
+
+  @override
+  String get pleaseEnterIqamaNumber => 'Please enter Iqama number';
+
+  @override
+  String get role => 'Role';
+
+  @override
+  String get pleaseSelectRole => 'Please select a role';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get pleaseEnterPassword => 'Please enter password';
+
+  @override
+  String get passwordMinLength => 'Password must be at least 6 characters';
+
+  @override
+  String get confirmPassword => 'Confirm Password';
+
+  @override
+  String get pleaseConfirmPassword => 'Please confirm your password';
+
+  @override
+  String get passwordsDoNotMatch => 'Passwords do not match';
+
+  @override
+  String get signupSuccessful => 'Signup successful!';
+
+  @override
+  String get signupFailed => 'Signup failed. Please try again.';
+
+  @override
+  String get emailAlreadyInUse => 'Email is already in use.';
+
+  @override
+  String get passwordTooWeak => 'Password should be at least 6 characters.';
+
+  @override
+  String get error => 'Error';
+
+  @override
+  String get alreadyHaveAccount => 'Already have an account?';
+
+  @override
+  String get errorLoadingVehicles => 'Error loading vehicles';
+
+  @override
+  String get iqamaMustBeNumeric => 'Iqama number must be numeric';
+
+  @override
+  String get selectArea => 'Select Area';
+
+  @override
+  String get pleaseSelectArea => 'Please select an area';
+
+  @override
+  String get enterAreaName => 'Enter area name';
+
+  @override
+  String get pleaseEnterArea => 'Please enter an area name';
+
+  @override
+  String get noDriversFound => 'No drivers found';
+
+  @override
+  String get errorLoadingDrivers => 'Error loading drivers';
+
+  @override
+  String get confirmDeleteDriver =>
+      'Are you sure you want to delete this driver?';
+
+  @override
+  String get driverDeletedSuccess => 'Driver deleted successfully';
+
+  @override
+  String get driverDeleteFailed => 'Failed to delete driver';
+
+  @override
+  String get errorLoadingData => 'Error loading data';
+
+  @override
+  String get deleteFailed => 'Delete failed';
+
+  @override
+  String get deleteSuccess => 'Deleted successfully';
+
+  @override
+  String get markAttendanceAtCurrentLocation =>
+      'Mark your attendance at current location';
+
+  @override
+  String get attendanceMarkedSuccess => 'Attendance marked successfully';
+
+  @override
+  String get mapOpenFailed => 'Could not open the map';
+
+  @override
+  String get markAttendance => 'Mark Attendance';
+
+  @override
+  String get pendingComplaints => 'Pending Complaints';
+
+  @override
+  String get totalComplaints => 'Total Complaints';
+
+  @override
+  String get noEntriesFound => 'No entries found';
+
+  @override
+  String get noDataAvailable => 'No data available';
+
+  @override
+  String get enterBothNames => 'Please enter name in both English and Arabic';
+
+  @override
+  String get saveVehicle => 'Save Vehicle';
+
+  @override
+  String get noSupervisorData => 'No Supervisor Data';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get signOut => 'Sign Out';
+
+  @override
+  String get confirmSignOut => 'Are you sure you want to sign out?';
+
+  @override
+  String get signedOutSuccessfully => 'Successfully signed out';
+
+  @override
+  String signOutError(Object error) {
+    return 'Error signing out: $error';
+  }
+
+  @override
+  String get rememberMe => 'Remember Me';
 }
